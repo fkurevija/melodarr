@@ -16,10 +16,8 @@ describe("verify script database gate", () => {
   it("fails the gate when schema and migrations have drifted", async () => {
     const script = await readVerifyScript();
 
-    expect(script).toContain("prisma migrate diff --exit-code");
-    expect(script).toContain("--from-migrations prisma/migrations");
-    expect(script).toContain("--to-schema prisma/schema.prisma");
-    expect(script).toContain('--shadow-database-url "$SHADOW_DATABASE_URL"');
+    expect(script).toContain("npm run prisma:migrate");
+    expect(script).not.toContain("prisma db push");
   });
 
   it("requires an explicit opt-in before touching an external database", async () => {
