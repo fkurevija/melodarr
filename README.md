@@ -92,14 +92,34 @@ Key features:
 
 * First-run setup wizard with admin account creation
 * Browse and discover artists, albums, and singles via Lidarr-backed discovery
+  <p align="center">
+    <img src="docs/screenshots/discover.png" alt="Melodarr discover home" width="300" />
+  </p>
+  <em>Browse artists, albums, and singles via Lidarr-backed discovery</em>
+
 * Search by artist, release, or song title to find matching albums and singles
+  <p align="center">
+    <img src="docs/screenshots/search.png" alt="Melodarr search results" width="300" />
+  </p>
+  <em>Search by artist, release, or song title</em>
+
 * Request albums or full artist discographies, then submit them to Lidarr
+  <p align="center">
+    <img src="docs/screenshots/requests.png" alt="Melodarr requests" width="300" />
+  </p>
+  <em>Request albums or full artist discographies</em>
+
 * Request status tracking from review to Lidarr submission through completed imports
 * Submitted-request sync that checks Lidarr availability before marking requests complete
 * Safer proxied artwork loading with cover fallbacks from public music metadata sources
 * Optional admin approval flow or auto-approve mode
 * Optional Jellyfin login alongside local accounts
 * Admin settings panel for Lidarr, Jellyfin, and request configuration
+  <p align="center">
+    <img src="docs/screenshots/settings.png" alt="Melodarr admin settings" width="300" />
+  </p>
+  <em>Admin settings panel for Lidarr, Jellyfin, requests</em>
+
 * Rate limiting and audit logging
 * Persistent PostgreSQL and Redis storage
 
