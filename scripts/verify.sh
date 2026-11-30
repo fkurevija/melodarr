@@ -74,12 +74,27 @@ fi
 
 export SESSION_SECRET="verify-session-secret-with-enough-entropy-for-image-signing"
 
+# `migrate diff` replays migrations in a throwaway database on the same server.
+# Derive its name from the target so the gate works for both the ephemeral
+# Compose database and an explicitly allowed external test database.
+SHADOW_DATABASE_URL="$(node -e '
+  try {
+    const url = new URL(process.argv[1]);
+    const name = url.pathname.replace(/^\//, "");
+    url.pathname = `/${name}_shadow`;
+    process.stdout.write(url.toString());
+  } catch {
+    process.exit(2);
+  }
+' "$DATABASE_URL")"
+
 npm run lint
 npm run prisma:generate
 npm run test -- --coverage
 npm run prisma:migrate
 npx prisma migrate diff --exit-code \
   --from-migrations prisma/migrations \
-  --to-schema prisma/schema.prisma
+  --to-schema prisma/schema.prisma \
+  --shadow-database-url "$SHADOW_DATABASE_URL"
 npm run build
 npm run test:e2e

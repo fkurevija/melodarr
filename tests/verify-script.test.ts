@@ -19,6 +19,7 @@ describe("verify script database gate", () => {
     expect(script).toContain("prisma migrate diff --exit-code");
     expect(script).toContain("--from-migrations prisma/migrations");
     expect(script).toContain("--to-schema prisma/schema.prisma");
+    expect(script).toContain('--shadow-database-url "$SHADOW_DATABASE_URL"');
   });
 
   it("requires an explicit opt-in before touching an external database", async () => {
