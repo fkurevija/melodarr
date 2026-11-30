@@ -14,7 +14,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "build": "NODE_OPTIONS='--no-deprecation' next build",
+    "build": "cross-env NODE_OPTIONS=--no-deprecation next build",
     "start": "next start -H 0.0.0.0 -p 3000",
     "lint": "eslint .",
     "prisma:generate": "prisma generate",
@@ -46,6 +46,7 @@
     "@types/react-dom": "^19.0.3",
     "@vitest/coverage-v8": "^4.1.12",
     "autoprefixer": "^10.4.20",
+    "cross-env": "^10.1.0",
     "eslint": "^9.37.0",
     "eslint-config-next": "16.4.6",
     "jsdom": "^29.1.1",

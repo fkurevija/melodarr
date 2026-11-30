@@ -27,13 +27,27 @@ export default defineConfig({
         "lib/runtime/secret.ts",
         "lib/crypto/secrets.ts",
         "lib/search/foreign-id.ts",
-        "lib/search/text.ts"
+        "lib/search/text.ts",
+        "components/discover-client.tsx",
+        "lib/lidarr/client.ts"
       ],
       thresholds: {
         statements: 50,
         branches: 40,
         functions: 50,
-        lines: 50
+        lines: 50,
+        "**/discover-client.tsx": {
+          statements: 45,
+          branches: 35,
+          functions: 55,
+          lines: 45
+        },
+        "**/lib/lidarr/client.ts": {
+          statements: 75,
+          branches: 55,
+          functions: 80,
+          lines: 75
+        }
       }
     }
   }
