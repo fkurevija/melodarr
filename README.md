@@ -2,6 +2,8 @@
 
 # Melodarr - Self-hosted Music Discovery for Lidarr
 
+[![CI](https://github.com/fkurevija/melodarr/actions/workflows/docker.yml/badge.svg)](https://github.com/fkurevija/melodarr/actions/workflows/docker.yml)
+
 > **This is a fork of [oxon1um/melodarr](https://github.com/oxon1um/melodarr), maintained at
 > [fkurevija/melodarr](https://github.com/fkurevija/melodarr).** The upstream
 > project does not support running behind a reverse proxy on a subpath (e.g. `https://example.com/melodarr`),
@@ -198,13 +200,8 @@ and Redis together.
 | `JELLYFIN_API_KEY` | - | Optional Jellyfin API key for shared user login |
 | `LIDARR_URL` | - | Lidarr server URL |
 | `LIDARR_API_KEY` | - | Lidarr API key |
-| `LIDARR_ROOT_FOLDER` | - | Default Lidarr root folder path |
-| `LIDARR_QUALITY_PROFILE_ID` | - | Default Lidarr quality profile ID |
-| `LIDARR_METADATA_PROFILE_ID` | - | Default Lidarr metadata profile ID |
-| `LIDARR_MONITOR_MODE` | `all` | Default Lidarr monitor mode |
-| `REQUEST_AUTO_APPROVE` | `true` | Automatically approve new requests |
 
-Additional Lidarr, optional Jellyfin login, and request settings can be configured in the admin
+Additional Lidarr settings (`LIDARR_ROOT_FOLDER`, `LIDARR_QUALITY_PROFILE_ID`, etc.) and request behavior (`REQUEST_AUTO_APPROVE`) can be configured in the admin panel or via environment variables. See `.env.example` for local development defaults.
 panel or through environment variables. See `.env.example` for local development defaults.
 
 #### Reverse proxy subpath support (`BASE_PATH`, fork-only)
