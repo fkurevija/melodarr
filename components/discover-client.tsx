@@ -60,11 +60,6 @@ type DiscoverHistoryState = {
   };
 };
 
-const DISCOVER_SNAPSHOT_STORAGE_KEY = "melodarr:discover-snapshot";
-const MAX_STORED_DISCOVER_SNAPSHOTS = 20;
-
-let cachedSnapshotsRaw: string | null = null;
-let cachedSnapshots: Record<string, DiscoverHistoryState["discoverSnapshot"]> = {};
 
 type ArtistRouteInput = {
   artistName: string;
@@ -164,65 +159,6 @@ export const buildAlbumHref = ({ artistName, foreignArtistId, foreignAlbumId, fr
     ? withBasePath(`/discover/${encodeURIComponent(foreignArtistId)}/${encodeURIComponent(foreignAlbumId)}?artistName=${encodeURIComponent(artistName)}${from ? `&from=${encodeURIComponent(from)}` : ""}` as Route)
     : undefined;
 
-const readStoredDiscoverSnapshots = (): Record<string, DiscoverHistoryState["discoverSnapshot"]> => {
-  if (typeof window === "undefined") {
-    return {};
-  }
-
-  try {
-    const raw = window.sessionStorage.getItem(DISCOVER_SNAPSHOT_STORAGE_KEY);
-    if (!raw) {
-      cachedSnapshotsRaw = null;
-      cachedSnapshots = {};
-      return {};
-    }
-
-    if (raw === cachedSnapshotsRaw) {
-      return { ...cachedSnapshots };
-    }
-
-    const parsed = JSON.parse(raw) as Record<string, DiscoverHistoryState["discoverSnapshot"]>;
-    cachedSnapshotsRaw = raw;
-    cachedSnapshots = parsed;
-    return { ...parsed };
-  } catch {
-    return {};
-  }
-};
-
-const writeStoredDiscoverSnapshots = (snapshots: Record<string, DiscoverHistoryState["discoverSnapshot"]>) => {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  try {
-    const entries = Object.entries(snapshots);
-    const boundedSnapshots = entries.length > MAX_STORED_DISCOVER_SNAPSHOTS
-      ? Object.fromEntries(entries.slice(-MAX_STORED_DISCOVER_SNAPSHOTS))
-      : snapshots;
-    window.sessionStorage.setItem(DISCOVER_SNAPSHOT_STORAGE_KEY, JSON.stringify(boundedSnapshots));
-  } catch {
-    // Ignore storage write failures.
-  }
-};
-
-const storeDiscoverSnapshot = (href: string, snapshot?: DiscoverHistoryState["discoverSnapshot"]) => {
-  const snapshots = readStoredDiscoverSnapshots();
-
-  if (snapshot) {
-    if (JSON.stringify(snapshots[href]) === JSON.stringify(snapshot)) {
-      return;
-    }
-    snapshots[href] = snapshot;
-  } else {
-    if (!(href in snapshots)) {
-      return;
-    }
-    delete snapshots[href];
-  }
-
-  writeStoredDiscoverSnapshots(snapshots);
-};
 
 const getReleaseRequestInput = (release: ReleaseRequestTarget) => ({
   artistName: release.artistName,
@@ -664,7 +600,6 @@ export function DiscoverClient({ homeData }: DiscoverClientProps) {
     href: string,
     snapshot?: DiscoverHistoryState["discoverSnapshot"]
   ) => {
-    storeDiscoverSnapshot(href, snapshot);
 
     const historyMethod = mode === "push" ? window.history.pushState : window.history.replaceState;
     historyMethod.call(window.history, { discoverSnapshot: snapshot } satisfies DiscoverHistoryState, "", href);
@@ -769,10 +704,8 @@ export function DiscoverClient({ homeData }: DiscoverClientProps) {
         ? (value as ReleaseSort)
         : DEFAULT_RELEASE_SORT;
     })();
-    const currentHref = buildDiscoverStateHref(currentQuery, nextFilter, nextSort);
     const historyState = window.history.state as DiscoverHistoryState | null;
-    const storedSnapshot = readStoredDiscoverSnapshots()[currentHref];
-    const snapshot = historyState?.discoverSnapshot ?? storedSnapshot;
+    const snapshot = historyState?.discoverSnapshot;
 
     if (nextFilter !== filter) {
       setFilter(nextFilter);
@@ -847,7 +780,6 @@ export function DiscoverClient({ homeData }: DiscoverClientProps) {
     setSubmittedQuery("");
     setResults(emptyResults);
     setLoading(false);
-    storeDiscoverSnapshot(discoverStateHref, undefined);
     writeDiscoverHistory("push", emptyHref);
   }, [buildDiscoverStateHref, discoverStateHref, filter, sort, writeDiscoverHistory]);
 

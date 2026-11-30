@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { middleware } from "../middleware";
+import { proxy } from "../proxy";
 
-describe("runtime base path middleware", () => {
+describe("runtime base path proxy", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
@@ -10,7 +10,7 @@ describe("runtime base path middleware", () => {
   it("passes requests through when no base path is configured", () => {
     vi.stubEnv("BASE_PATH", "");
 
-    const response = middleware(new NextRequest("https://example.com/discover"));
+    const response = proxy(new NextRequest("https://example.com/discover"));
 
     expect(response.headers.get("x-middleware-rewrite")).toBeNull();
   });
@@ -18,7 +18,7 @@ describe("runtime base path middleware", () => {
   it("rewrites prefixed requests to their internal path", () => {
     vi.stubEnv("BASE_PATH", "/melodarr");
 
-    const response = middleware(new NextRequest("https://example.com/melodarr/discover?q=x"));
+    const response = proxy(new NextRequest("https://example.com/melodarr/discover?q=x"));
 
     expect(response.headers.get("x-middleware-rewrite")).toContain("/discover?q=x");
   });
@@ -26,7 +26,7 @@ describe("runtime base path middleware", () => {
   it("rewrites the bare prefix to the landing page", () => {
     vi.stubEnv("BASE_PATH", "/melodarr");
 
-    const response = middleware(new NextRequest("https://example.com/melodarr"));
+    const response = proxy(new NextRequest("https://example.com/melodarr"));
 
     expect(response.headers.get("x-middleware-rewrite")).toBe("https://example.com/discover");
     expect(response.status).toBe(200);

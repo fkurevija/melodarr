@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 // Subpath support is resolved at runtime from BASE_PATH (see lib/navigation/base-path.ts
-// and middleware.ts). Next.js basePath/assetPrefix are intentionally NOT set here:
+// and proxy.ts). Next.js basePath/assetPrefix are intentionally NOT set here:
 // they would be baked into the client bundle and require a rebuild to change.
 const rawBasePath = process.env.BASE_PATH?.trim();
 if (rawBasePath && !rawBasePath.replace(/\/+$/, "").startsWith("/")) {

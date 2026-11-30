@@ -48,6 +48,7 @@ jobs:
       DATABASE_URL: postgresql://melodarr:melodarr@localhost:5432/melodarr?schema=public
       REDIS_URL: redis://localhost:6379
       SESSION_SECRET: ci-session-secret-with-enough-entropy-for-image-signing
+      VERIFY_ALLOW_EXTERNAL_DB: 1
 
     steps:
       - name: Checkout repository

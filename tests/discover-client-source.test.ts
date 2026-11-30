@@ -45,25 +45,26 @@ describe("discover landing state", () => {
     expect(source).toContain("{getDiscoverHomeEmptyCopy(homeData.libraryStatus)}");
   });
 
-  it("bounds stored discover snapshots and skips redundant storage writes", async () => {
+  it("keeps discover snapshots in a single owner (history state)", async () => {
     const source = await readFile(
       new URL("../components/discover-client.tsx", import.meta.url),
       "utf8"
     );
 
-    expect(source).toContain("MAX_STORED_DISCOVER_SNAPSHOTS = 20");
-    expect(source).toContain("entries.slice(-MAX_STORED_DISCOVER_SNAPSHOTS)");
-    expect(source).toContain('JSON.stringify(snapshots[href]) === JSON.stringify(snapshot)');
+    expect(source).not.toContain("sessionStorage");
+    expect(source).not.toContain("cachedSnapshots");
+    expect(source).not.toContain("MAX_STORED_DISCOVER_SNAPSHOTS");
+    expect(source).toContain("const snapshot = historyState?.discoverSnapshot;");
   });
 
-  it("reuses the parsed snapshot blob until the stored value changes", async () => {
+  it("writes every discover snapshot into history state instead of a side cache", async () => {
     const source = await readFile(
       new URL("../components/discover-client.tsx", import.meta.url),
       "utf8"
     );
 
-    expect(source).toContain("cachedSnapshotsRaw");
-    expect(source).toContain("raw === cachedSnapshotsRaw");
-    expect(source).toContain("return { ...cachedSnapshots };");
+    expect(source).toContain('writeDiscoverHistory("push", nextHref, nextSnapshot);');
+    expect(source).toContain("window.history.pushState");
+    expect(source).not.toContain("storeDiscoverSnapshot");
   });
 });

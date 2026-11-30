@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getBasePath } from "@/lib/navigation/base-path";
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const basePath = getBasePath();
   if (!basePath) {
     return NextResponse.next();
