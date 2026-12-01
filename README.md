@@ -16,10 +16,10 @@
 > **AI Disclosure:** Portions of this codebase, documentation, or tests were generated or refactored with the assistance of AI tools (e.g. GitHub Copilot, Claude, ChatGPT). All AI-generated outputs have been reviewed, tested, and verified by human maintainers.
 
 <!-- PROJECT SHIELDS -->
-[![Contributors](https://img.shields.io/github/contributors/fkurevija/melodarr.svg?style=flat-square)](https://github.com/fkurevija/melodarr/graphs/contributors)
-[![Forks](https://img.shields.io/github/forks/fkurevija/melodarr.svg?style=flat-square)](https://github.com/fkurevija/melodarr/network/members)
-[![Stargazers](https://img.shields.io/github/stars/fkurevija/melodarr.svg?style=flat-square)](https://github.com/fkurevija/melodarr/stargazers)
-[![Issues](https://img.shields.io/github/issues/fkurevija/melodarr.svg?style=flat-square)](https://github.com/fkurevija/melodarr/issues)
+[![Contributors](https://img.shields.io/github/contributors/fkurevija/melodarr.svg?style=for-the-badge)](https://github.com/fkurevija/melodarr/graphs/contributors)
+[![Forks](https://img.shields.io/github/forks/fkurevija/melodarr.svg?style=for-the-badge)](https://github.com/fkurevija/melodarr/network/members)
+[![Stargazers](https://img.shields.io/github/stars/fkurevija/melodarr.svg?style=for-the-badge)](https://github.com/fkurevija/melodarr/stargazers)
+[![Issues](https://img.shields.io/github/issues/fkurevija/melodarr.svg?style=for-the-badge)](https://github.com/fkurevija/melodarr/issues)
 
 
 
@@ -144,13 +144,13 @@ household access, MusicBrainz-powered search, and Docker-based homelab deploymen
 
 ### Built With
 
-* [![Next.js](https://img.shields.io/badge/next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
-* [![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)](https://react.dev/)
-* [![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=flat-square&logo=prisma&logoColor=white)](https://www.prisma.io/)
-* [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-* [![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white)](https://redis.io/)
-* [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=flat-square&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
-* [![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com/)
+* [![Next.js](https://img.shields.io/badge/next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+* [![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
+* [![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=for-the-badge&logo=prisma&logoColor=white)](https://www.prisma.io/)
+* [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+* [![Redis](https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white)](https://redis.io/)
+* [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
+* [![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
