@@ -125,5 +125,6 @@ docker/                  # Container configuration
 ## 8. Forbidden
 
 - Editing `node_modules`, generated Prisma client files, or credentials.
+- Committing secret/key values, `.env` files, real configuration files, or credentials. Use sample/template files (`.env.sample`, `config.sample.yaml`, etc.) instead.
 - Blindly guessing root causes without checking logs or tests.
 - Pushing to a remote repository without explicit approval.
