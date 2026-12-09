@@ -37,7 +37,6 @@ model User {
   lastLoginAt    DateTime?
   sessions       Session[]
   requests       Request[]
-  auditLogs      AuditLog[]
 }
 
 model Session {
@@ -73,17 +72,6 @@ model Request {
   @@index([status])
   @@index([foreignArtistId])
   @@index([foreignAlbumId])
-}
-
-model AuditLog {
-  id          String   @id @default(cuid())
-  actorUserId String
-  action      String
-  meta        Json?
-  createdAt   DateTime @default(now())
-  actor       User     @relation(fields: [actorUserId], references: [id], onDelete: Cascade)
-
-  @@index([actorUserId])
 }
 
 model AppConfig {

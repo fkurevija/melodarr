@@ -4,7 +4,7 @@ services:
     environment:
       POSTGRES_DB: melodarr
       POSTGRES_USER: melodarr
-      POSTGRES_PASSWORD: melodarr
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
     ports:
       - "55432:5432"
     healthcheck:

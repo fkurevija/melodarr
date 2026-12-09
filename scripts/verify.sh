@@ -57,6 +57,10 @@ if [[ -z "${DATABASE_URL:-}" ]]; then
     exit 1
   fi
 
+  if [[ -z "${POSTGRES_PASSWORD:-}" ]]; then
+  export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+  fi
+
   docker compose -f "$COMPOSE_FILE" up -d --wait
   STARTED_VERIFY_SERVICES=1
 

@@ -15,7 +15,6 @@ let imageServer: Server;
 const LONG_REMOTE_IMAGE_PATH = "/cache/https://coverartarchive.org/release/fc4ca5a7-ac12-4a30-92db-6c44c971349a/42537485144-1200.jpg";
 
 async function resetDatabaseState(): Promise<void> {
-  await prisma.auditLog.deleteMany();
   await prisma.request.deleteMany();
   await prisma.session.deleteMany();
   await prisma.user.deleteMany();
