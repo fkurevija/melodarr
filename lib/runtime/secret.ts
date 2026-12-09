@@ -1,6 +1,6 @@
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/db/prisma";
-import { env } from "@/lib/env";
+import { env, isProduction } from "@/lib/env";
 import { getStoredRuntimeFields } from "@/lib/runtime/app-config";
 
 let cachedSecret: string | null = null;
@@ -16,19 +16,17 @@ const saveRuntimeSecret = async (secret: string) => {
 export const getRuntimeSecret = async (): Promise<string> => {
   const envSecret = env.sessionSecret?.trim();
   if (envSecret) {
-    if (!cachedSecret) {
-      cachedSecret = envSecret;
-      const stored = await getStoredRuntimeFields();
-      if (!stored.runtimeSecret) {
-        await saveRuntimeSecret(envSecret);
-      }
-    }
-
+    // Keep SESSION_SECRET in the environment only; never persist it.
+    cachedSecret = envSecret;
     return envSecret;
   }
 
   if (cachedSecret) {
     return cachedSecret;
+  }
+
+  if (isProduction) {
+    throw new Error("SESSION_SECRET is required in production");
   }
 
   const stored = await getStoredRuntimeFields();

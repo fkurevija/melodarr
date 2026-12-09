@@ -12,7 +12,8 @@ vi.mock("@/lib/env", () => ({
   env: {
     get trustedProxy() { return trustedProxy; },
     get sessionSecret() { return undefined; }
-  }
+  },
+  isProduction: false
 }));
 
 vi.mock("@/lib/runtime/app-config", () => ({ getEffectiveAppUrl, getStoredRuntimeFields }));

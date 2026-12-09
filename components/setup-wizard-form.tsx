@@ -9,12 +9,14 @@ type SetupState = {
   username: string;
   password: string;
   confirmPassword: string;
+  setupToken: string;
 };
 
 const initialState: SetupState = {
   username: "",
   password: "",
-  confirmPassword: ""
+  confirmPassword: "",
+  setupToken: ""
 };
 
 export function SetupWizardForm() {
@@ -40,7 +42,8 @@ export function SetupWizardForm() {
       },
       body: JSON.stringify({
         username: state.username.trim(),
-        password: state.password
+        password: state.password,
+        setupToken: state.setupToken.trim()
       })
     });
 
@@ -131,6 +134,22 @@ export function SetupWizardForm() {
               />
             </label>
           </div>
+        <label className="block text-sm" htmlFor="setup-token">
+          <span className="mb-2 block text-muted">Setup token</span>
+          <input
+            id="setup-token"
+            autoComplete="off"
+            type="password"
+            minLength={16}
+            maxLength={256}
+            value={state.setupToken}
+            onChange={(event) =>
+              setState((prev) => ({ ...prev, setupToken: event.target.value }))
+            }
+            className="field"
+            placeholder="If setup is protected"
+          />
+        </label>
         </section>
 
         <div className="rounded-xl border border-accent/10 bg-accent/5 p-4 space-y-2">
