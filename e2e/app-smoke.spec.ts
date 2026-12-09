@@ -3,6 +3,9 @@ import { test, expect } from "@playwright/test";
 
 import { prisma } from "../lib/db/prisma";
 
+const SETUP_TOKEN =
+  process.env.SETUP_TOKEN ?? "playwright-test-setup-token-with-enough-entropy";
+
 const IMAGE_UPSTREAM_PORT = Number.parseInt(process.env.PLAYWRIGHT_IMAGE_UPSTREAM_PORT ?? "45731", 10);
 const IMAGE_ORIGIN = `http://127.0.0.1:${IMAGE_UPSTREAM_PORT}`;
 const PNG_1X1 = Buffer.from(
@@ -145,4 +148,22 @@ test("loads configured private cover images through the signed image proxy", asy
   expect(renderedUrl.searchParams.get("src")).toBe(expectedUpstreamUrl);
   await expect(image).toHaveJSProperty("naturalWidth", 1);
   expect(optimizerResponses).toHaveLength(0);
+});
+
+test("creates the first administrator only with the setup token", async ({ request }) => {
+  const body = {
+    username: "admin",
+    password: "correct-password",
+    setupToken: SETUP_TOKEN
+  };
+
+  const response = await request.post("/api/setup", { data: body });
+  expect(response.status()).toBe(200);
+  const setCookie = response
+    .headersArray()
+    .find(({ name }) => name.toLowerCase() === "set-cookie");
+  expect(setCookie?.value).toBeTruthy();
+
+  const duplicate = await request.post("/api/setup", { data: body });
+  expect(duplicate.status()).toBe(409);
 });

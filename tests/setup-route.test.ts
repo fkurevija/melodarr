@@ -160,4 +160,54 @@ describe("POST /api/setup", () => {
     expect(response.headers.get("Retry-After")).toBe("120");
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
+  it("ignores forwarding headers from clients when not behind a trusted proxy", async () => {
+    const keys: string[] = [];
+    enforceRateLimit.mockImplementation(async (key) => {
+      keys.push(key);
+      return { allowed: true, remaining: 9, retryAfterSec: 900 };
+    });
+
+    const { POST } = await import("../app/api/setup/route");
+    for (let index = 0; index < 5; index += 1) {
+      await POST(
+        setupRequest(
+          { ...validBody, setupToken: " wrong-token-00000000000000000000" },
+          {
+            "X-Real-IP": `10.0.0.${index}`,
+            "X-Forwarded-For": `203.0.113.${index}`
+          }
+        )
+      );
+    }
+
+    expect(keys).toEqual(Array.from({ length: 5 }, () => "setup:ip:unknown"));
+  });
+
+  it("uses X-Forwarded-For when behind a trusted proxy", async () => {
+    envState.trustedProxy = true;
+    const { POST } = await import("../app/api/setup/route");
+    await POST(
+      setupRequest(validBody, {
+        "X-Forwarded-For": "203.0.113.9, 10.0.0.1",
+        "X-Real-IP": "10.0.0.2"
+      })
+    );
+
+    expect(enforceRateLimit).toHaveBeenCalledWith("setup:ip:203.0.113.9", {
+      max: 10,
+      windowSec: 900
+    });
+  });
+
+  it("rejects a configured setup token shorter than 16 characters", async () => {
+    envState.setupToken = "short";
+    const { POST } = await import("../app/api/setup/route");
+    const response = await POST(setupRequest(validBody));
+    const payload = await response.json();
+
+    expect(response.status).toBe(503);
+    expect(payload).toEqual({ error: "Setup token must be at least 16 characters" });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
 });

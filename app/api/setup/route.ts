@@ -25,11 +25,13 @@ const tokensMatch = (left: string, right: string): boolean => {
 };
 
 const getClientIp = (req: NextRequest): string => {
-  if (env.trustedProxy) {
-    const forwarded = req.headers.get("x-forwarded-for");
-    const ip = forwarded?.split(",")[0]?.trim();
-    if (ip) return ip;
-  }
+  // Only trust forwarding headers from a proxy we explicitly configured.
+  // Otherwise a client could rotate X-Real-IP/X-Forwarded-For to evade rate limits.
+  if (!env.trustedProxy) return "unknown";
+
+  const forwarded = req.headers.get("x-forwarded-for");
+  const ip = forwarded?.split(",")[0]?.trim();
+  if (ip) return ip;
 
   return req.headers.get("x-real-ip")?.trim() || "unknown";
 };
@@ -53,6 +55,10 @@ export async function POST(req: NextRequest) {
     const payload = setupSchema.parse(await req.json());
 
     const expectedToken = env.setupToken?.trim();
+    if (expectedToken && expectedToken.length < 16) {
+      return jsonError("Setup token must be at least 16 characters", 503);
+    }
+
     if (expectedToken) {
       if (!payload.setupToken || !tokensMatch(payload.setupToken.trim(), expectedToken)) {
         return jsonError("Invalid setup token", 403);
