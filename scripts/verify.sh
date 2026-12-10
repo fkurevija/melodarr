@@ -4,6 +4,9 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 COMPOSE_FILE="$ROOT_DIR/docker-compose.verify.yml"
+if command -v cygpath >/dev/null 2>&1 && { [[ "$(uname -s)" == MINGW* ]] || [[ "$(uname -s)" == MSYS* ]]; }; then
+  COMPOSE_FILE="$(cygpath -w "$COMPOSE_FILE")"
+fi
 STARTED_VERIFY_SERVICES=0
 
 cleanup() {
@@ -57,10 +60,14 @@ if [[ -z "${DATABASE_URL:-}" ]]; then
     exit 1
   fi
 
+  if [[ -z "${POSTGRES_PASSWORD:-}" ]]; then
+    export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+  fi
+
   docker compose -f "$COMPOSE_FILE" up -d --wait
   STARTED_VERIFY_SERVICES=1
 
-  export DATABASE_URL="postgresql://melodarr:***@localhost:55432/melodarr?schema=public"
+  export DATABASE_URL="postgresql://melodarr:$(node -e 'process.stdout.write(encodeURIComponent(process.argv[1]))' "$POSTGRES_PASSWORD")@localhost:55432/melodarr?schema=public"
   export REDIS_URL="${REDIS_URL:-redis://localhost:56379}"
 else
   if [[ "${VERIFY_ALLOW_EXTERNAL_DB:-}" != "1" ]]; then

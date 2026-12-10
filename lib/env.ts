@@ -17,6 +17,7 @@ export const env = {
   databaseUrl: process.env.DATABASE_URL,
   redisUrl: process.env.REDIS_URL,
   sessionSecret: process.env.SESSION_SECRET,
+  setupToken: process.env.SETUP_TOKEN,
   jellyfinUrl: process.env.JELLYFIN_URL,
   jellyfinApiKey: process.env.JELLYFIN_API_KEY,
   lidarrUrl: process.env.LIDARR_URL,

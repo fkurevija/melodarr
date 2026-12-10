@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { CoverImage } from "@/components/ui/cover-image";
 import { buildSignedImageUrl } from "@/lib/images";
 
@@ -12,6 +13,10 @@ const getSmokeImageSource = async (): Promise<string | undefined> => {
 };
 
 export default async function CoverImageSmokePage() {
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_E2E_ROUTE !== "1") {
+    notFound();
+  }
+
   const imageSrc = await getSmokeImageSource();
 
   return (

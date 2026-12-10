@@ -23,6 +23,7 @@ vi.mock("@/lib/env", () => ({
       return sessionSecret;
     },
   },
+  isProduction: false,
 }));
 
 describe("runtime secret", () => {
@@ -39,20 +40,36 @@ describe("runtime secret", () => {
     upsert.mockResolvedValue({});
   });
 
-  it("persists SESSION_SECRET once when no runtime secret is stored", async () => {
+  it("uses SESSION_SECRET without persisting it", async () => {
     sessionSecret = " env-session-secret ";
 
     const { getRuntimeSecret } = await import("../lib/runtime/secret");
 
     await expect(getRuntimeSecret()).resolves.toBe("env-session-secret");
     await expect(getRuntimeSecret()).resolves.toBe("env-session-secret");
-    expect(getStoredRuntimeFields).toHaveBeenCalledTimes(1);
-    expect(upsert).toHaveBeenCalledTimes(1);
-    expect(upsert).toHaveBeenCalledWith({
-      where: { id: 1 },
-      update: { runtimeSecret: "env-session-secret" },
-      create: { id: 1, runtimeSecret: "env-session-secret" },
+    expect(getStoredRuntimeFields).not.toHaveBeenCalled();
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it("generates and stores a runtime secret in development when no env secret is set", async () => {
+    sessionSecret = undefined;
+    getStoredRuntimeFields.mockResolvedValue({
+      appUrl: null,
+      runtimeSecret: null,
+      jellyfinApiKeyEncrypted: null,
+      lidarrApiKeyEncrypted: null,
     });
+
+    const { getRuntimeSecret } = await import("../lib/runtime/secret");
+    const secret = await getRuntimeSecret();
+
+    expect(secret).toMatch(/^[0-9a-f]{128}$/);
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: { runtimeSecret: secret },
+        create: { id: 1, runtimeSecret: secret },
+      })
+    );
   });
 
   it("uses SESSION_SECRET without overwriting an existing stored runtime secret", async () => {
@@ -67,7 +84,7 @@ describe("runtime secret", () => {
     const { getRuntimeSecret } = await import("../lib/runtime/secret");
 
     await expect(getRuntimeSecret()).resolves.toBe("env-session-secret");
-    expect(getStoredRuntimeFields).toHaveBeenCalledTimes(1);
+    expect(getStoredRuntimeFields).not.toHaveBeenCalled();
     expect(upsert).not.toHaveBeenCalled();
   });
 });

@@ -1,13 +1,16 @@
 FROM node:20-alpine AS base
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV DATABASE_URL=postgresql://melodarr:melodarr@db:5432/melodarr
+# DATABASE_URL is supplied at runtime (see docker-compose.yml). Never bake
+# credentials into the image.
 
 FROM base AS deps
 COPY package.json package-lock.json ./
 RUN npm ci --prefer-offline --no-audit --no-fund
 
 FROM deps AS builder
+# Build-time placeholder only; never copied into the runtime image.
+ENV DATABASE_URL="postgresql://melodarr:CHANGE_ME@localhost:5432/melodarr?schema=public"
 COPY . .
 # Subpath support is resolved at runtime from BASE_PATH; no build arg is needed.
 RUN npx prisma generate
@@ -39,6 +42,7 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY docker/entrypoint.sh /entrypoint.sh
 
 RUN chmod +x /entrypoint.sh
+RUN chown -R node:node /app
+USER node
 EXPOSE 3000
-
 CMD ["/entrypoint.sh"]

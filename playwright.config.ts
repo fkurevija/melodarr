@@ -24,7 +24,9 @@ export default defineConfig({
     env: {
       ...process.env,
       APP_URL: process.env.APP_URL ?? baseURL,
+      ALLOW_E2E_ROUTE: "1",
       LIDARR_URL: process.env.PLAYWRIGHT_LIDARR_URL ?? `http://127.0.0.1:${imageUpstreamPort}`,
+      SETUP_TOKEN: process.env.SETUP_TOKEN ?? "playwright-test-setup-token-with-enough-entropy",
       SESSION_SECRET: process.env.SESSION_SECRET ?? "playwright-test-session-secret-with-enough-entropy-for-ci",
     },
   },

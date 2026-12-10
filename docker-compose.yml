@@ -6,14 +6,22 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     ports:
-      - "30000:3000"
+      # Bind to loopback by default; put a TLS reverse proxy in front before
+      # exposing this to a LAN or the internet.
+      - "127.0.0.1:30000:3000"
     environment:
       # Set BASE_PATH in .env (e.g. /melodarr) to serve from a subpath. No rebuild needed.
       BASE_PATH: ${BASE_PATH:-}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-melodarr}:${POSTGRES_PASSWORD:-melodarr}@db:5432/${POSTGRES_DB:-melodarr}?schema=public
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-melodarr}:${POSTGRES_PASSWORD:?missing_POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-melodarr}?schema=public"
       REDIS_URL: redis://redis:6379
-      # Generate a new secret with: openssl rand -hex 64
-      SESSION_SECRET: ${SESSION_SECRET:-}
+      # Generate with: openssl rand -hex 64
+      SESSION_SECRET: "${SESSION_SECRET:?missing_SESSION_SECRET}"
+      # Generate with: openssl rand -hex 32 (minimum 32 chars)
+      SETUP_TOKEN: "${SETUP_TOKEN:?missing_SETUP_TOKEN}"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     depends_on:
       db:
         condition: service_started
@@ -26,7 +34,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-melodarr}
       POSTGRES_USER: ${POSTGRES_USER:-melodarr}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-melodarr}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     # For persistent host path (e.g., TrueNAS), uncomment below:
     # volumes:
     #   - /mnt/pool/apps/melodarr/postgres:/var/lib/postgresql
