@@ -4,6 +4,7 @@ import {
   fromJsonCacheWithStale,
   invalidateJsonCacheNamespace
 } from "@/lib/cache/json-cache";
+import { validateOutboundUrl } from "@/lib/http/outbound-url";
 import { getCoverFallbackImages } from "@/lib/metadata/covers";
 
 export type LidarrImage = {
@@ -955,7 +956,12 @@ export class LidarrClient {
     private readonly baseUrl: string,
     private readonly apiKey: string,
     private readonly debug: boolean = false
-  ) {}
+  ) {
+    const safe = validateOutboundUrl(baseUrl);
+    if (!safe.safe) {
+      throw new Error(`Lidarr base URL points to an unsafe host: ${baseUrl}`);
+    }
+  }
 
   static clearCache(): void {
     clearJsonCache();

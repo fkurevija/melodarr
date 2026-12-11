@@ -1,0 +1,101 @@
+import { isIP } from "node:net";
+
+const normalizeHostname = (hostname: string): string =>
+  hostname.trim().toLowerCase().replace(/^\[(.*)\]$/, "$1").replace(/\.+$/, "");
+
+const isLoopbackIpv4 = (address: string): boolean => {
+  const parts = address.split(".");
+  if (parts.length !== 4 || parts.some((part) => !/^\d+$/.test(part))) {
+    return false;
+  }
+  return Number.parseInt(parts[0], 10) === 127;
+};
+
+const parseIpv6HexGroup = (value: string): number | null => {
+  if (!/^[\da-f]{1,4}$/i.test(value)) return null;
+  return Number.parseInt(value, 16);
+};
+
+const expandIpv6Address = (address: string): number[] | null => {
+  const normalized = normalizeHostname(address);
+  if (normalized.includes(".")) return null;
+
+  const parts = normalized.split("::");
+  if (parts.length > 2) return null;
+
+  const left = parts[0]?.split(":").filter(Boolean) ?? [];
+  const right = parts[1]?.split(":").filter(Boolean) ?? [];
+  const missingGroups = 8 - (left.length + right.length);
+
+  if ((parts.length === 1 && left.length !== 8) || missingGroups < 0) return null;
+
+  const groups = [
+    ...left,
+    ...Array(parts.length === 2 ? missingGroups : 0).fill("0"),
+    ...right,
+  ];
+
+  if (groups.length !== 8) return null;
+
+  const parsedGroups = groups.map((group) => parseIpv6HexGroup(group));
+  return parsedGroups.every((group) => group !== null) ? parsedGroups : null;
+};
+
+const isExpandedIpv6Loopback = (groups: number[]): boolean =>
+  groups.slice(0, 7).every((group) => group === 0) && groups[7] === 1;
+
+const extractMappedIpv4Address = (address: string): string | null => {
+  const normalized = normalizeHostname(address);
+  const dottedQuadMatch = normalized.match(/(?:^|:)ffff:(\d+\.\d+\.\d+\.\d+)$/i);
+  if (dottedQuadMatch) return dottedQuadMatch[1];
+
+  const groups = expandIpv6Address(normalized);
+  if (!groups) return null;
+
+  const isMappedIpv4 =
+    groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xffff;
+  if (!isMappedIpv4) return null;
+
+  return [groups[6] >> 8, groups[6] & 0xff, groups[7] >> 8, groups[7] & 0xff].join(".");
+};
+
+const isLoopbackIpAddress = (address: string): boolean => {
+  const normalized = normalizeHostname(address);
+  const family = isIP(normalized);
+
+  if (family === 4) return isLoopbackIpv4(normalized);
+  if (family === 6) {
+    const groups = expandIpv6Address(normalized);
+    return Boolean(groups && isExpandedIpv6Loopback(groups));
+  }
+
+  const mappedIpv4 = extractMappedIpv4Address(normalized);
+  return mappedIpv4 ? isLoopbackIpv4(mappedIpv4) : false;
+};
+
+export const isUnsafeOutboundHostname = (hostname: string): boolean => {
+  const normalized = normalizeHostname(hostname);
+  if (!normalized) return true;
+
+  if (normalized === "localhost" || normalized.endsWith(".localhost")) return true;
+
+  return isLoopbackIpAddress(normalized);
+};
+
+export const validateOutboundUrl = (url: string): { safe: boolean; hostname?: string } => {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return { safe: false };
+    }
+
+    const hostname = normalizeHostname(parsed.hostname);
+    if (isUnsafeOutboundHostname(hostname)) {
+      return { safe: false, hostname };
+    }
+
+    return { safe: true, hostname };
+  } catch {
+    return { safe: false };
+  }
+};

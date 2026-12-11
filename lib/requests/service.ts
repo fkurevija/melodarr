@@ -2,6 +2,7 @@ import { Prisma, RequestStatus, RequestType } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { LidarrClient } from "@/lib/lidarr/client";
 import { getRuntimeConfig } from "@/lib/settings/store";
+import { toSafeApiError } from "@/lib/http/upstream-errors";
 
 export type CreateArtistRequestInput = {
   requestedById: string;
@@ -521,7 +522,7 @@ export const createArtistRequest = async (input: CreateArtistRequestInput) => {
       where: { id: created.id },
       data: {
         status: RequestStatus.FAILED,
-        failureReason: error instanceof Error ? error.message : "Unknown Lidarr error"
+        failureReason: toSafeApiError(error, "Unknown Lidarr error").message
       }
     });
 
@@ -581,7 +582,7 @@ export const createAlbumRequest = async (input: CreateAlbumRequestInput) => {
       where: { id: created.id },
       data: {
         status: RequestStatus.FAILED,
-        failureReason: error instanceof Error ? error.message : "Unknown Lidarr error"
+        failureReason: toSafeApiError(error, "Unknown Lidarr error").message
       }
     });
 
@@ -648,7 +649,7 @@ export const approvePendingRequest = async (requestId: string) => {
       where: { id: requestId },
       data: {
         status: RequestStatus.FAILED,
-        failureReason: error instanceof Error ? error.message : "Unknown Lidarr error"
+        failureReason: toSafeApiError(error, "Unknown Lidarr error").message
       }
     });
   }

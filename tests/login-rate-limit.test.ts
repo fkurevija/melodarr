@@ -42,7 +42,7 @@ describe("enforceLoginRateLimit", () => {
     });
   });
 
-  it("uses the last forwarded hop as the client ip when TRUSTED_PROXY is enabled", async () => {
+  it("uses the first forwarded hop as the client ip when TRUSTED_PROXY is enabled", async () => {
     trustedProxyState.value = true;
     mockedEnforceRateLimit.mockResolvedValue({ allowed: true, remaining: 1, retryAfterSec: 60 });
 
@@ -52,7 +52,7 @@ describe("enforceLoginRateLimit", () => {
     });
 
     await enforceLoginRateLimit(request, "admin");
-    expect(mockedEnforceRateLimit).toHaveBeenCalledWith("login:ip:10.0.0.1", {
+    expect(mockedEnforceRateLimit).toHaveBeenCalledWith("login:ip:203.0.113.10", {
       max: 10,
       windowSec: 60
     });

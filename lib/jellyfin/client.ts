@@ -1,3 +1,5 @@
+import { validateOutboundUrl } from "@/lib/http/outbound-url";
+
 export type JellyfinAuthResult = {
   userId: string;
   username: string;
@@ -8,7 +10,12 @@ export class JellyfinClient {
   constructor(
     private readonly baseUrl: string,
     private readonly apiKey: string
-  ) {}
+  ) {
+    const safe = validateOutboundUrl(baseUrl);
+    if (!safe.safe) {
+      throw new Error(`Jellyfin base URL points to an unsafe host: ${baseUrl}`);
+    }
+  }
 
   async healthCheck(): Promise<void> {
     const url = `${this.baseUrl.replace(/\/$/, "")}/System/Info/Public`;
