@@ -4,6 +4,7 @@ import {
   fromJsonCacheWithStale,
   invalidateJsonCacheNamespace
 } from "@/lib/cache/json-cache";
+import { validateOutboundUrl } from "@/lib/http/outbound-url";
 import { getCoverFallbackImages } from "@/lib/metadata/covers";
 
 export type LidarrImage = {
@@ -955,7 +956,12 @@ export class LidarrClient {
     private readonly baseUrl: string,
     private readonly apiKey: string,
     private readonly debug: boolean = false
-  ) {}
+  ) {
+    const safe = validateOutboundUrl(baseUrl);
+    if (!safe.safe) {
+      throw new Error(`Lidarr base URL points to an unsafe host: ${baseUrl}`);
+    }
+  }
 
   static clearCache(): void {
     clearJsonCache();
@@ -1011,7 +1017,9 @@ export class LidarrClient {
 
     if (!response.ok) {
       const text = await response.text();
-      throw new Error(`Lidarr API error (${response.status}): ${text}`);
+      const error = new Error(`Lidarr API error (${response.status}): ${text}`);
+      Object.assign(error, { status: response.status });
+      throw error;
     }
 
     return (await response.json()) as T;
@@ -1038,7 +1046,9 @@ export class LidarrClient {
 
     if (!response.ok) {
       const text = await response.text();
-      throw new Error(`Remote API error (${response.status}): ${text}`);
+      const error = new Error(`Remote API error (${response.status}): ${text}`);
+      Object.assign(error, { status: response.status });
+      throw error;
     }
 
     return (await response.json()) as T;

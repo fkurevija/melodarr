@@ -91,6 +91,22 @@ describe("upstream error mapping", () => {
     expect(toSafeApiError(Object.assign(new Error("Album ID is required"), { status: 400 }), "details failed"))
       .toEqual({ message: "Album ID is required", status: 400 });
   });
+
+  it("strips multiline upstream bodies so secrets cannot leak", () => {
+    const mapped = toSafeApiError(
+      Object.assign(
+        new Error("Lidarr API error (400): line1\nline2 api-key=super-secret\nline3"),
+        { status: 400 }
+      ),
+      "details failed"
+    );
+    expect(mapped.message).toBe("Lidarr API error (400)");
+    expect(mapped.message).not.toContain("api-key");
+    expect(mapped.message).not.toContain("line1");
+    expect(mapped.message).not.toContain("line2");
+    expect(mapped.message).not.toContain("line3");
+    expect(mapped.status).toBe(400);
+  });
 });
 
 describe("foreign id validation", () => {

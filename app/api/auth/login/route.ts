@@ -112,6 +112,9 @@ export async function POST(req: NextRequest) {
         username: authResult.username
       });
 
+      // Rotate sessions: invalidate any existing sessions for this user.
+      await prisma.session.deleteMany({ where: { userId: user.id } });
+
       const session = await createSession(user.id);
       const response = NextResponse.json({
         user: {
@@ -143,6 +146,9 @@ export async function POST(req: NextRequest) {
       where: { id: user.id },
       data: { lastLoginAt: new Date() }
     });
+
+    // Rotate sessions: invalidate any existing sessions for this user.
+    await prisma.session.deleteMany({ where: { userId: user.id } });
 
     const session = await createSession(user.id);
     const response = NextResponse.json({
