@@ -47,7 +47,7 @@ const isExpandedIpv6Loopback = (groups: number[]): boolean =>
   groups.slice(0, 7).every((group) => group === 0) && groups[7] === 1;
 
 const isExpandedIpv6LinkLocal = (groups: number[]): boolean =>
-  groups[0] === 0xfe80 && groups[1] === 0;
+  (groups[0] & 0xffc0) === 0xfe80;
 
 const extractMappedIpv4Address = (address: string): string | null => {
   const normalized = normalizeHostname(address);
@@ -110,7 +110,9 @@ export const validateOutboundUrl = (url: string): { safe: boolean; hostname?: st
 
     const hostname = normalizeHostname(parsed.hostname);
     if (isUnsafeOutboundHostname(hostname)) {
-      // Test/development escape hatch: never enable in production.
+      // Test/development escape hatch for e2e only (playwright.config.ts sets it
+      // because the Lidarr mock runs on 127.0.0.1). Never copy this into a
+      // production compose/.env — it disables the loopback SSRF guard.
       if (process.env.MELODARR_ALLOW_LOOPBACK_UPSTREAM === "true") {
         return { safe: true, hostname };
       }

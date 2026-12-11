@@ -35,6 +35,9 @@ describe("validateOutboundUrl", () => {
 
     // Link-local IPv6
     ["http://[fe80::1]:8686", false],
+    ["http://[fe80:1234::1]:8686", false],
+    ["http://[feab::1]:8686", false],
+    ["http://[febf:ffff::1]:8686", false],
 
     // Non-HTTP schemes
     ["ftp://127.0.0.1/", false],
@@ -50,16 +53,16 @@ describe("validateOutboundUrl", () => {
   });
 
   it("honours the test-only loopback bypass", () => {
-    const original = process.env.MELODARR_ALLOW_LOOPBACK_UPSTREAM;
+    delete process.env.MELODARR_ALLOW_LOOPBACK_UPSTREAM;
     process.env.MELODARR_ALLOW_LOOPBACK_UPSTREAM = "true";
     expect(validateOutboundUrl("http://127.0.0.1:8686").safe).toBe(true);
-    process.env.MELODARR_ALLOW_LOOPBACK_UPSTREAM = original;
+    delete process.env.MELODARR_ALLOW_LOOPBACK_UPSTREAM;
   });
 
   it("rejects non-http schemes even with bypass", () => {
-    const original = process.env.MELODARR_ALLOW_LOOPBACK_UPSTREAM;
+    delete process.env.MELODARR_ALLOW_LOOPBACK_UPSTREAM;
     process.env.MELODARR_ALLOW_LOOPBACK_UPSTREAM = "true";
     expect(validateOutboundUrl("file:///etc/passwd").safe).toBe(false);
-    process.env.MELODARR_ALLOW_LOOPBACK_UPSTREAM = original;
+    delete process.env.MELODARR_ALLOW_LOOPBACK_UPSTREAM;
   });
 });
