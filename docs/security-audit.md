@@ -1,7 +1,7 @@
 # Security Audit — melodarr
 
 **Scope:** `app/`, `lib/`, `prisma/schema.prisma`, `Dockerfile`, `docker-compose.yml`, `.env.example`
-**Date:** 2025-12-11
+**Date:** 2026-12-11
 **Status:** Complete — findings fixed where possible
 
 ---
@@ -36,7 +36,9 @@ return hops.at(-1) || "direct";
 return hops[0] ?? "direct";
 ```
 
-**Also aligned:** `lib/auth/login-rate-limit.ts` and `app/api/setup/route.ts` both call `clientIp()`, so the fix covers login pre-parse, per-IP login, and setup rate limits. Test updated in `tests/login-rate-limit.test.ts` to assert first-hop behavior.
+**Also aligned:** `lib/auth/login-rate-limit.ts` and `app/api/setup/route.ts` both call `clientIp()`, so the fix covers login pre-parse, per-IP login, and setup rate limits. Test updated in `tests/login-rate-limit.test.ts` to assert first-hop behavior (both 2-hop and single-hop headers).
+
+**Operational note:** The first-hop approach assumes the trusted proxy overwrites or strips `X-Forwarded-For` and sets a single hop (e.g. Caddy). With an appending proxy (nginx `proxy_add_x_forwarded_for`) or if `TRUSTED_PROXY=true` is set on a directly exposed app, the first hop is client-controlled and the per-IP limit can be evaded by rotating `X-Forwarded-For`. Only enable `TRUSTED_PROXY=true` behind a proxy that controls the header.
 
 ---
 
@@ -48,7 +50,7 @@ return hops[0] ?? "direct";
 
 **Problem:** Lidarr client errors embed raw response text (`Lidarr API error (${status}): ${text}`), and all three failure catch blocks stored `error.message` verbatim into `failureReason`. This is returned via the requests API to authenticated users and can leak upstream error bodies, internal details, or secrets into persisted request records.
 
-**Fix:** All catch blocks now pass errors through `toSafeApiError()` from `lib/http/upstream-errors.ts`, which strips raw upstream bodies and returns a safe generic message. Explicit 4xx client errors are preserved unchanged.
+**Fix:** All catch blocks now pass errors through `toSafeApiError()` from `lib/http/upstream-errors.ts`, which strips raw upstream bodies and returns a safe generic message. Additionally, `LidarrClient.request` and `LidarrClient.requestJson` now throw errors with a numeric `status` property and a sanitized message (no raw body), so `toSafeApiError` preserves the status code for 4xx failures (bad API key, not found, bad request) while stripping the body. 5xx failures still return the generic "Upstream service request failed…" with status 502.
 
 ---
 
@@ -72,7 +74,9 @@ return hops[0] ?? "direct";
 
 **Problem:** Admin-configured Jellyfin/Lidarr base URLs were fetched server-side with no hostname restrictions. A compromised admin session could use the server as a SSRF proxy against internal services (loopback APIs, metadata services). The image proxy (`/api/image`) already had SSRF guards; these clients did not.
 
-**Fix:** New shared helper `lib/http/outbound-url.ts` with `validateOutboundUrl()` rejects `http(s)` URLs whose hostname is `localhost`, `*.localhost`, or a loopback IP address (IPv4 127.x, IPv6 `::1`, IPv4-mapped IPv6 loopback). Both `LidarrClient` and `JellyfinClient` now throw at construction if the configured base URL is unsafe. Non-loopback private ranges (e.g. `192.168.x.x`) remain allowed since self-hosted admins commonly configure them.
+**Fix:** New shared helper `lib/http/outbound-url.ts` with `validateOutboundUrl()` rejects `http(s)` URLs whose hostname is `localhost`, `*.localhost`, loopback IPv4 (127.x, 0.0.0.0), link-local IPv4 (169.254.x.x), IPv6 loopback (`::1`), link-local IPv6 (`fe80::/10`), and IPv4-mapped IPv6 loopback (`::ffff:127.0.0.1` and variants). Both `LidarrClient` and `JellyfinClient` now throw at construction if the configured base URL is unsafe. Non-loopback private ranges (e.g. `192.168.x.x`) remain allowed since self-hosted admins commonly configure them.
+
+A test-only escape hatch (`MELODARR_ALLOW_LOOPBACK_UPSTREAM=true`) is available for e2e/Playwright where upstream mocks run on `127.0.0.1`. It is a no-op in production unless explicitly set.
 
 ---
 
@@ -148,10 +152,12 @@ return hops[0] ?? "direct";
 ## Files changed
 
 - `lib/auth/request.ts` — first-hop `X-Forwarded-For` selection
-- `lib/http/outbound-url.ts` — new SSRF validation helper for outbound upstreams
-- `lib/lidarr/client.ts` — constructor validates base URL via `validateOutboundUrl`
+- `lib/http/outbound-url.ts` — new SSRF validation helper for outbound upstreams (IPv4-mapped IPv6 loopback, link-local, 0.0.0.0 blocked; test-only bypass via `MELODARR_ALLOW_LOOPBACK_UPSTREAM`)
+- `lib/lidarr/client.ts` — constructor validates base URL; `request`/`requestJson` throw sanitized errors with numeric `status`
 - `lib/jellyfin/client.ts` — constructor validates base URL via `validateOutboundUrl`
 - `lib/requests/service.ts` — `failureReason` sanitized via `toSafeApiError` in all three catch blocks
 - `app/api/auth/login/route.ts` — session rotation (delete prior sessions) on login
-- `tests/login-rate-limit.test.ts` — updated to assert first-hop behavior
+- `tests/login-rate-limit.test.ts` — updated to assert first-hop behavior; added single-hop test
+- `tests/outbound-url.test.ts` — new table test for `validateOutboundUrl` (30 cases)
+- `playwright.config.ts` — `MELODARR_ALLOW_LOOPBACK_UPSTREAM=true` for e2e loopback upstream
 - `docs/security-audit.md` — this document

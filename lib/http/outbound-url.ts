@@ -8,7 +8,9 @@ const isLoopbackIpv4 = (address: string): boolean => {
   if (parts.length !== 4 || parts.some((part) => !/^\d+$/.test(part))) {
     return false;
   }
-  return Number.parseInt(parts[0], 10) === 127;
+  const first = Number.parseInt(parts[0], 10);
+  // 127.x.x.x loopback, 0.0.0.0, and 169.254.x.x link-local (AWS metadata etc.)
+  return first === 127 || first === 0 || (first === 169 && Number.parseInt(parts[1], 10) === 254);
 };
 
 const parseIpv6HexGroup = (value: string): number | null => {
@@ -44,6 +46,9 @@ const expandIpv6Address = (address: string): number[] | null => {
 const isExpandedIpv6Loopback = (groups: number[]): boolean =>
   groups.slice(0, 7).every((group) => group === 0) && groups[7] === 1;
 
+const isExpandedIpv6LinkLocal = (groups: number[]): boolean =>
+  groups[0] === 0xfe80 && groups[1] === 0;
+
 const extractMappedIpv4Address = (address: string): string | null => {
   const normalized = normalizeHostname(address);
   const dottedQuadMatch = normalized.match(/(?:^|:)ffff:(\d+\.\d+\.\d+\.\d+)$/i);
@@ -65,8 +70,16 @@ const isLoopbackIpAddress = (address: string): boolean => {
 
   if (family === 4) return isLoopbackIpv4(normalized);
   if (family === 6) {
+    // ::1 and friends
     const groups = expandIpv6Address(normalized);
-    return Boolean(groups && isExpandedIpv6Loopback(groups));
+    if (groups) {
+      if (isExpandedIpv6Loopback(groups) || isExpandedIpv6LinkLocal(groups)) return true;
+    }
+    // IPv4-mapped IPv6 loopback: ::ffff:127.0.0.1 expands to a hostname with
+    // dots, which expandIpv6Address rejects — check the mapped form explicitly.
+    const mappedIpv4 = extractMappedIpv4Address(normalized);
+    if (mappedIpv4) return isLoopbackIpv4(mappedIpv4);
+    return false;
   }
 
   const mappedIpv4 = extractMappedIpv4Address(normalized);
@@ -77,7 +90,13 @@ export const isUnsafeOutboundHostname = (hostname: string): boolean => {
   const normalized = normalizeHostname(hostname);
   if (!normalized) return true;
 
-  if (normalized === "localhost" || normalized.endsWith(".localhost")) return true;
+  if (
+    normalized === "localhost" ||
+    normalized.startsWith("localhost.") ||
+    normalized.endsWith(".localhost")
+  ) {
+    return true;
+  }
 
   return isLoopbackIpAddress(normalized);
 };
@@ -91,6 +110,10 @@ export const validateOutboundUrl = (url: string): { safe: boolean; hostname?: st
 
     const hostname = normalizeHostname(parsed.hostname);
     if (isUnsafeOutboundHostname(hostname)) {
+      // Test/development escape hatch: never enable in production.
+      if (process.env.MELODARR_ALLOW_LOOPBACK_UPSTREAM === "true") {
+        return { safe: true, hostname };
+      }
       return { safe: false, hostname };
     }
 

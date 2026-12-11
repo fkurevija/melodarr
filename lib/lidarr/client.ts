@@ -1017,7 +1017,9 @@ export class LidarrClient {
 
     if (!response.ok) {
       const text = await response.text();
-      throw new Error(`Lidarr API error (${response.status}): ${text}`);
+      const error = new Error(`Lidarr API error (${response.status}): ${text}`);
+      Object.assign(error, { status: response.status });
+      throw error;
     }
 
     return (await response.json()) as T;
@@ -1044,7 +1046,9 @@ export class LidarrClient {
 
     if (!response.ok) {
       const text = await response.text();
-      throw new Error(`Remote API error (${response.status}): ${text}`);
+      const error = new Error(`Remote API error (${response.status}): ${text}`);
+      Object.assign(error, { status: response.status });
+      throw error;
     }
 
     return (await response.json()) as T;

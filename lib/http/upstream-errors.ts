@@ -15,7 +15,11 @@ export const toSafeApiError = (
 ): { message: string; status: number } => {
   if (isExplicitClientError(error)) {
     const status = (error as { status: number }).status;
-    const message = error instanceof Error && error.message ? error.message : fallback;
+    const rawMessage =
+      error instanceof Error && error.message ? error.message : fallback;
+    // Strip any body text after the status code (e.g. "Lidarr API error (409): <body>")
+    // so persisted failureReasons never leak upstream payloads.
+    const message = rawMessage.replace(/\)\s*:.*$/, ")") || fallback;
     return { message, status };
   }
 
