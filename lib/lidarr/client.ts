@@ -996,16 +996,17 @@ export class LidarrClient {
   }
 
   private async request<T>(path: string, init?: RequestInit): Promise<T> {
-    const url = `${this.baseUrl.replace(/\/$/, "")}${path}`;
+      const url = `${this.baseUrl.replace(/\/$/, "")}${path}`;
 
-    const response = await fetch(url, {
-      ...init,
-      headers: {
-        "Content-Type": "application/json",
-        "X-Api-Key": this.apiKey,
-        ...(init?.headers ?? {})
-      }
-    });
+      const response = await fetch(url, {
+        ...init,
+        headers: {
+          "Content-Type": "application/json",
+          "X-Api-Key": this.apiKey,
+          ...(init?.headers ?? {})
+        },
+        ...this.getTimeoutInit()
+      });
 
     if (!response.ok) {
       const text = await response.text();

@@ -54,6 +54,7 @@ export const authenticateWithJellyfin = async (
       "X-Emby-Authorization": getAuthHeader()
     },
     body: JSON.stringify({ Username: username, Pw: password })
+    signal: AbortSignal.timeout(5_000)
   });
 
   if (!response.ok) {
