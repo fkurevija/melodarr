@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { Role, User } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { isProduction } from "@/lib/env";
-import { getEffectiveAppUrl } from "@/lib/runtime/app-config";
 
 export const SESSION_COOKIE = "melodarr_session";
 const SESSION_TTL_DAYS = 14;

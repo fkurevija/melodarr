@@ -1,6 +1,5 @@
 import { NextRequest } from "next/server";
 
-import { env } from "@/lib/env";
 
 export const clientIp = (req: NextRequest): string => {
   // When behind an untrusted proxy, fall back to direct connection IP
