@@ -10,12 +10,9 @@ const SESSION_TTL_DAYS = 14;
 
 const shouldUseSecureCookies = async (): Promise<boolean> => {
   if (!isProduction) return false;
-
-  try {
-    return new URL(await getEffectiveAppUrl()).protocol === "https:";
-  } catch {
-    return true;
-  }
+  // Always use Secure cookies in production; the browser will only send
+  // the cookie over HTTPS connections regardless of the app URL.
+  return true;
 };
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");

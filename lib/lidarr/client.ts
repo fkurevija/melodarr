@@ -904,16 +904,14 @@ const normalizedSecondaryTypes = (secondaryTypes?: string[]): string[] => {
   const normalized = (secondaryTypes ?? [])
     .map((item) => normalizeText(item))
     .filter((item): item is string => Boolean(item));
-
-  return normalized.length > 0 ? normalized : ["studio"];
+  return normalized.length > 0 ? normalized : [];
 };
 
 const normalizedReleaseStatuses = (releaseStatuses?: string[]): string[] => {
   const normalized = (releaseStatuses ?? [])
     .map((item) => normalizeText(item))
     .filter((item): item is string => Boolean(item));
-
-  return normalized.length > 0 ? normalized : ["official"];
+  return normalized.length > 0 ? normalized : [];
 };
 
 const isReleaseAllowedByRules = (
