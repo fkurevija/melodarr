@@ -33,6 +33,8 @@ export type TrackseerrAlbumSearchResult = {
   artistName: string;
   foreignAlbumId?: string;
   foreignArtistId?: string;
+  /** MBID of the discovery item when the provider supplies one; never used to build /api/discovery detail URLs. */
+  mbid?: string;
   type?: string;
   releaseGroup?: "album" | "single";
   releaseDate?: string;
@@ -53,6 +55,8 @@ export type TrackseerrSongSearchResult = {
   foreignAlbumId?: string;
   foreignSongId?: string;
   foreignArtistId?: string;
+  /** MBID of the discovery item when the provider supplies one; never used to build /api/discovery detail URLs. */
+  mbid?: string;
   duration?: number;
   trackNumber?: number;
   images?: TrackseerrImage[];
@@ -547,6 +551,15 @@ export class TrackseerrClient {
     return headers;
   }
 
+  // Authentication is a feed token sent as X-Api-Key; Trackseerr discovery and
+  // request routes are called with the feed token only — there is no login step
+  // or session cookie (unlike Blissful). Whether /api/discovery/search accepts a
+  // bare feed token without an active session has not been verified against a
+  // deployed Trackseerr (no local instance/credentials). A 401 surfaces clearly
+  // either way, so a missing or wrong token fails loudly instead of silently
+  // returning empty results; confirm sessionless behavior against the deployed
+  // Trackseerr before relying on it.
+
   private async request<T>(path: string, init?: RequestInit): Promise<T> {
     const url = `${this.baseUrl.replace(/\/$/, "")}${path}`;
     const response = await fetch(url, {
@@ -666,7 +679,7 @@ export class TrackseerrClient {
       .map((item) => ({
         artistName: item.artist ?? item.title ?? "",
         foreignArtistId:
-          item.mbid ?? item.foreignArtistId ?? item.artistDiscoveryId ?? item.id,
+          item.artistDiscoveryId ?? item.foreignArtistId ?? item.id,
         mbid: item.mbid,
         overview: item.overview,
         status: item.status,
@@ -721,7 +734,27 @@ export class TrackseerrClient {
 
   async searchSingles(term: string): Promise<TrackseerrAlbumSearchResult[]> {
     const items = await this.getDiscoverySearch(term, "single");
-    return items.map((item) => this.toAlbumSearchResult(item, "single"));
+    const sorted = [...items]
+      .map((item) => this.toAlbumSearchResult(item, "single"))
+      .sort((left, right) => {
+        const leftTitle = normalizeText(left.title);
+        const rightTitle = normalizeText(right.title);
+        const leftExact = leftTitle === normalizeText(term) ? 1 : 0;
+        const rightExact = rightTitle === normalizeText(term) ? 1 : 0;
+        if (leftExact !== rightExact) {
+          return rightExact - leftExact;
+        }
+
+        const leftPrefix = leftTitle?.startsWith(normalizeText(term) ?? "") ? 1 : 0;
+        const rightPrefix = rightTitle?.startsWith(normalizeText(term) ?? "") ? 1 : 0;
+        if (leftPrefix !== rightPrefix) {
+          return rightPrefix - leftPrefix;
+        }
+
+        return (left.title ?? "").localeCompare(right.title ?? "");
+      });
+
+    return sorted.map((single) => this.withTransformedImages(single));
   }
 
   private toAlbumSearchResult(
@@ -732,8 +765,9 @@ export class TrackseerrClient {
       title: item.title ?? "",
       artistName: item.artist ?? "",
       foreignAlbumId:
-        item.mbid ?? item.foreignAlbumId ?? item.albumDiscoveryId ?? item.id,
-      foreignArtistId: item.foreignArtistId ?? item.artistDiscoveryId,
+        item.albumDiscoveryId ?? item.foreignAlbumId ?? item.id,
+      foreignArtistId: item.artistDiscoveryId ?? item.foreignArtistId,
+      mbid: item.mbid,
       type: item.recordType,
       releaseGroup:
         normalizeReleaseGroup(item.recordType) === "single" ? "single" : releaseGroup,
@@ -753,9 +787,10 @@ export class TrackseerrClient {
         title: item.title ?? "",
         artistName: item.artist ?? "",
         albumTitle: item.album,
-        foreignAlbumId: item.foreignAlbumId ?? item.albumDiscoveryId,
-        foreignSongId: item.mbid ?? item.foreignSongId ?? item.id,
-        foreignArtistId: item.foreignArtistId ?? item.artistDiscoveryId,
+        foreignAlbumId: item.albumDiscoveryId ?? item.foreignAlbumId,
+        foreignSongId: item.foreignSongId ?? item.id,
+        foreignArtistId: item.artistDiscoveryId ?? item.foreignArtistId,
+        mbid: item.mbid,
         duration: item.duration,
         trackNumber: item.trackNumber,
         images: coverImage(item.coverUrl)

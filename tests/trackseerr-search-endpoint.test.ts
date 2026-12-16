@@ -65,7 +65,7 @@ describe("TrackseerrClient search endpoints", () => {
     expect(results).toEqual([
       {
         artistName: "The Beatles",
-        foreignArtistId: "b10bbb98-1c4e-4b9e-9f6d-3a1d2e3f4a5b",
+        foreignArtistId: "artist-1",
         mbid: "b10bbb98-1c4e-4b9e-9f6d-3a1d2e3f4a5b",
         status: "available",
         images: [{ coverType: "cover", url: "https://cdn.example/beatles.jpg" }]
@@ -117,8 +117,9 @@ describe("TrackseerrClient search endpoints", () => {
       {
         title: "Abbey Road",
         artistName: "The Beatles",
-        foreignAlbumId: "mbid-album-1",
+        foreignAlbumId: "album-1",
         foreignArtistId: "fa-1",
+        mbid: "mbid-album-1",
         type: "album",
         releaseGroup: "album",
         releaseDate: "1969-09-26",
@@ -167,7 +168,8 @@ describe("TrackseerrClient search endpoints", () => {
         title: "Come Together",
         artistName: "The Beatles",
         albumTitle: "Abbey Road",
-        foreignSongId: "mbid-track-1",
+        foreignSongId: "track-1",
+        mbid: "mbid-track-1",
         duration: 239,
         trackNumber: 1
       }
