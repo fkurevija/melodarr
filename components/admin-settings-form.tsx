@@ -413,6 +413,7 @@ export function AdminSettingsForm() {
               </details>
             </div>
           </section>
+      </div>
 
       <div className="space-y-6">
           <button
@@ -540,7 +541,6 @@ export function AdminSettingsForm() {
             )}
           </button>
         </div>
-      </div>
       </form>
     </Card>
   );
