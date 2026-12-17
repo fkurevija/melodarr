@@ -84,7 +84,6 @@ describe("AppHeader", () => {
     expect(within(mobileNavigation).getByRole("link", { name: "Discover" })).toBeDefined();
     expect(within(mobileNavigation).getByRole("link", { name: "Requests" })).toBeDefined();
     expect(within(mobileNavigation).getByRole("link", { name: "Manage Requests" })).toBeDefined();
-    expect(within(mobileNavigation).getByRole("link", { name: "Trackseerr Users" })).toBeDefined();
     expect(within(mobileNavigation).getByRole("link", { name: "Settings" })).toBeDefined();
     expect(within(mobileNavigation).getByRole("button", { name: "Logout" })).toBeDefined();
 

@@ -8,8 +8,7 @@ import { validateMutationRequest } from "@/lib/http/mutation-guard";
 import {
   createAlbumRequest,
   createArtistRequest,
-  syncSubmittedAlbumRequestsIfStale,
-  syncTrackseerrRequestsIfStale
+  syncSubmittedAlbumRequestsIfStale
 } from "@/lib/requests/service";
 import { shouldRunRequestListSync } from "@/lib/requests/sync-rate-limit";
 
@@ -32,8 +31,7 @@ export async function GET(req: NextRequest) {
     if (await shouldRunRequestListSync(user)) {
           try {
             await Promise.all([
-              syncSubmittedAlbumRequestsIfStale().catch(() => undefined),
-              syncTrackseerrRequestsIfStale().catch(() => undefined)
+              syncSubmittedAlbumRequestsIfStale().catch(() => undefined)
             ]);
           } catch {
             // Keep request listings available even when sync cannot run.

@@ -16,10 +16,7 @@ export type RuntimeConfig = {
   lidarrMonitorMode: string;
   requestAutoApprove: boolean;
   debugMode: boolean;
-  trackseerrUrl: string | null;
-    feedToken: string | null;
-    libraryManager: string;
-  };
+};
 
 const defaultRuntimeConfig: RuntimeConfig = {
   appUrl: env.appUrl?.trim() || "http://localhost:3000",
@@ -32,10 +29,7 @@ const defaultRuntimeConfig: RuntimeConfig = {
   lidarrMetadataProfileId: env.lidarrMetadataProfileId ?? null,
   lidarrMonitorMode: env.lidarrMonitorMode ?? "all",
   requestAutoApprove: env.requestAutoApprove ?? true,
-  debugMode: false,
-  trackseerrUrl: env.trackseerrUrl ?? null,
-    feedToken: env.feedToken ?? null,
-    libraryManager: env.libraryManager ?? "lidarr"
+  debugMode: false
   };
 
 const fromAppConfig = async (config: AppConfig): Promise<RuntimeConfig> => {
@@ -62,11 +56,8 @@ const fromAppConfig = async (config: AppConfig): Promise<RuntimeConfig> => {
     lidarrMetadataProfileId: config.lidarrMetadataProfileId,
     lidarrMonitorMode: config.lidarrMonitorMode ?? "all",
     requestAutoApprove: config.requestAutoApprove,
-    debugMode: config.debugMode ?? false,
-    trackseerrUrl: config.trackseerrUrl,
-        feedToken,
-        libraryManager: config.libraryManager ?? "lidarr"
-      };
+    debugMode: config.debugMode ?? false
+  };
 };
 
 const RUNTIME_CONFIG_CACHE_TTL_MS = 10_000;
@@ -99,13 +90,8 @@ const loadRuntimeConfig = async (): Promise<RuntimeConfig> => {
     lidarrMetadataProfileId: env.lidarrMetadataProfileId ?? base.lidarrMetadataProfileId,
     lidarrMonitorMode: env.lidarrMonitorMode ?? base.lidarrMonitorMode,
     requestAutoApprove: env.requestAutoApprove ?? base.requestAutoApprove,
-    debugMode: base.debugMode,
-    // Trackseerr settings are managed from the settings UI, so the persisted
-    // value wins and env vars are initial fallbacks only.
-    trackseerrUrl: base.trackseerrUrl ?? env.trackseerrUrl ?? null,
-        feedToken: base.feedToken ?? env.feedToken ?? null,
-        libraryManager: persisted?.libraryManager ?? env.libraryManager ?? base.libraryManager
-      };
+    debugMode: base.debugMode
+  };
 };
 
 export const getRuntimeConfig = async (): Promise<RuntimeConfig> => {
@@ -145,10 +131,7 @@ export type UpdateConfigInput = {
   lidarrMonitorMode?: string | null;
   requestAutoApprove?: boolean;
   debugMode?: boolean;
-  trackseerrUrl?: string | null;
-    feedToken?: string | null;
-    libraryManager?: string | null;
-  };
+};
 
 export const updateConfig = async (input: UpdateConfigInput): Promise<RuntimeConfig> => {
   await ensureAppConfig();
@@ -192,17 +175,6 @@ export const updateConfig = async (input: UpdateConfigInput): Promise<RuntimeCon
   if (Object.prototype.hasOwnProperty.call(input, "debugMode")) {
     updateData.debugMode = input.debugMode;
   }
-  if (Object.prototype.hasOwnProperty.call(input, "trackseerrUrl")) {
-    updateData.trackseerrUrl = input.trackseerrUrl;
-  }
-  if (Object.prototype.hasOwnProperty.call(input, "feedToken")) {
-      updateData.feedTokenEncrypted = input.feedToken
-        ? await encryptText(input.feedToken)
-        : null;
-    }
-    if (Object.prototype.hasOwnProperty.call(input, "libraryManager")) {
-      updateData.libraryManager = input.libraryManager;
-    }
 
   await prisma.appConfig.update({
     where: { id: 1 },
