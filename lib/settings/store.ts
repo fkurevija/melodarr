@@ -33,17 +33,14 @@ const defaultRuntimeConfig: RuntimeConfig = {
   };
 
 const fromAppConfig = async (config: AppConfig): Promise<RuntimeConfig> => {
-  const [jellyfinApiKey, lidarrApiKey, feedToken] = await Promise.all([
-    config.jellyfinApiKeyEncrypted
-      ? decryptText(config.jellyfinApiKeyEncrypted)
-      : Promise.resolve(null),
-    config.lidarrApiKeyEncrypted
-      ? decryptText(config.lidarrApiKeyEncrypted)
-      : Promise.resolve(null),
-    config.feedTokenEncrypted
-      ? decryptText(config.feedTokenEncrypted)
-      : Promise.resolve(null)
-  ]);
+  const [jellyfinApiKey, lidarrApiKey] = await Promise.all([
+      config.jellyfinApiKeyEncrypted
+        ? decryptText(config.jellyfinApiKeyEncrypted)
+        : Promise.resolve(null),
+      config.lidarrApiKeyEncrypted
+        ? decryptText(config.lidarrApiKeyEncrypted)
+        : Promise.resolve(null)
+    ]);
 
   return {
     appUrl: config.appUrl?.trim() || env.appUrl?.trim() || "http://localhost:3000",
