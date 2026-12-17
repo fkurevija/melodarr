@@ -8,7 +8,6 @@ import { validateMutationRequest } from "@/lib/http/mutation-guard";
 import {
   ACTIVE_STATUSES,
   approvePendingRequest,
-  cancelTrackseerrRequest,
   deleteRequestFromLidarr
 } from "@/lib/requests/service";
 
@@ -71,19 +70,6 @@ export async function DELETE(
           where: { id },
           select: { provider: true, status: true }
         });
-
-        if (existing && existing.provider === RequestProvider.TRACKSEERR) {
-          if (ACTIVE_STATUSES.includes(existing.status)) {
-            try {
-              await cancelTrackseerrRequest(id);
-            } catch (error) {
-              return jsonError(
-                error instanceof Error ? error.message : "Failed to cancel the Trackseerr request",
-                502
-              );
-            }
-          }
-        }
 
         // Delete the request
         await prisma.request.delete({

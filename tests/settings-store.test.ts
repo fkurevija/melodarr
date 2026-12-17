@@ -25,10 +25,7 @@ const envMock: Record<string, string | boolean | undefined> = {
     lidarrMetadataProfileId: undefined,
     lidarrMonitorMode: undefined,
     requestAutoApprove: undefined,
-    sessionSecret: undefined,
-    trackseerrUrl: undefined,
-    feedToken: undefined,
-    libraryManager: undefined
+    sessionSecret: undefined
   };
 
 vi.mock("@/lib/env", () => ({ env: envMock }));
@@ -86,64 +83,3 @@ describe("runtime config cache", () => {
   });
 });
 
-describe("trackseerr config resolution", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.resetModules();
-    findUnique.mockResolvedValue(null);
-    envMock.trackseerrUrl = undefined;
-    envMock.feedToken = undefined;
-    envMock.libraryManager = undefined;
-  });
-
-  it("prefers the persisted library manager and Trackseerr settings over env", async () => {
-    findUnique.mockResolvedValue({
-      libraryManager: "trackseerr",
-      trackseerrUrl: "http://db-trackseerr:5250",
-      feedTokenEncrypted: "enc-token"
-    });
-    envMock.libraryManager = "lidarr";
-    envMock.trackseerrUrl = "http://env-trackseerr:5250";
-    envMock.feedToken = "env-token";
-
-    const { getRuntimeConfig } = await import("../lib/settings/store");
-    const config = await getRuntimeConfig();
-
-    expect(config.libraryManager).toBe("trackseerr");
-    expect(config.trackseerrUrl).toBe("http://db-trackseerr:5250");
-    expect(config.feedToken).toBe("decrypted:enc-token");
-  });
-
-  it("falls back to env when the persisted values are null", async () => {
-    findUnique.mockResolvedValue({
-      libraryManager: null,
-      trackseerrUrl: null,
-      feedTokenEncrypted: null
-    });
-    envMock.libraryManager = "trackseerr";
-    envMock.trackseerrUrl = "http://env-trackseerr:5250";
-    envMock.feedToken = "env-token";
-
-    const { getRuntimeConfig } = await import("../lib/settings/store");
-    const config = await getRuntimeConfig();
-
-    expect(config.libraryManager).toBe("trackseerr");
-    expect(config.trackseerrUrl).toBe("http://env-trackseerr:5250");
-    expect(config.feedToken).toBe("env-token");
-  });
-
-  it("defaults to lidarr with nothing persisted and no env set", async () => {
-    findUnique.mockResolvedValue({
-      libraryManager: null,
-      trackseerrUrl: null,
-      feedTokenEncrypted: null
-    });
-
-    const { getRuntimeConfig } = await import("../lib/settings/store");
-    const config = await getRuntimeConfig();
-
-    expect(config.libraryManager).toBe("lidarr");
-    expect(config.trackseerrUrl).toBeNull();
-    expect(config.feedToken).toBeNull();
-  });
-});

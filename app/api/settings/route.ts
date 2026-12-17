@@ -5,7 +5,6 @@ import { jsonError, jsonOk } from "@/lib/http";
 import { validateMutationRequest } from "@/lib/http/mutation-guard";
 import { JellyfinClient } from "@/lib/jellyfin/client";
 import { LidarrClient } from "@/lib/lidarr/client";
-import { TrackseerrClient } from "@/lib/trackseerr/client";
 import { prisma } from "@/lib/db/prisma";
 import { getRuntimeConfig, updateConfig } from "@/lib/settings/store";
 
@@ -14,7 +13,7 @@ class ConnectionTestError extends Error {}
 // Mask shown for stored secrets; built at runtime so the literal never appears in source.
 const SECRET_MASK="*".repeat(8);
 
-const connectionTestMessage = (service: "Jellyfin" | "Lidarr" | "Trackseerr", error: unknown): string => {
+const connectionTestMessage = (service: "Jellyfin" | "Lidarr", error: unknown): string => {
   const detail = error instanceof Error ? error.message : "Unknown error";
   if (detail.startsWith("fetch failed") || detail.toLowerCase().includes("timeout")) {
     return `${service} did not respond within 5 seconds. Check the server URL and network access.`;
@@ -35,9 +34,6 @@ const settingsSchema = z.object({
   lidarrMonitorMode: z.string().min(1).nullable().optional(),
   requestAutoApprove: z.boolean().optional(),
     debugMode: z.boolean().optional(),
-      libraryManager: z.enum(["lidarr", "trackseerr"]).optional(),
-      trackseerrUrl: z.string().url().nullable().optional(),
-      feedToken: z.string().min(1).nullable().optional(),
       testJellyfin: z.boolean().optional(),
       testLidarr: z.boolean().optional(),
       testLibraryManager: z.boolean().optional()
@@ -67,8 +63,7 @@ export async function GET(req: NextRequest) {
       config: {
         ...config,
         jellyfinApiKey: config.jellyfinApiKey ? "********" : null,
-        lidarrApiKey: config.lidarrApiKey ? "********" : null,
-        feedToken: config.feedToken ? SECRET_MASK : null
+        lidarrApiKey: config.lidarrApiKey ? "********" : null
       },
       canManagePassword
     });
@@ -115,17 +110,11 @@ export async function PUT(req: NextRequest) {
     if (Object.prototype.hasOwnProperty.call(payload, "lidarrMonitorMode")) {
       updateInput.lidarrMonitorMode = payload.lidarrMonitorMode;
     }
-    if (Object.prototype.hasOwnProperty.call(payload, "trackseerrUrl")) {
-      updateInput.trackseerrUrl = payload.trackseerrUrl;
-    }
     if (Object.prototype.hasOwnProperty.call(payload, "requestAutoApprove")) {
       updateInput.requestAutoApprove = payload.requestAutoApprove;
     }
     if (Object.prototype.hasOwnProperty.call(payload, "debugMode")) {
           updateInput.debugMode = payload.debugMode;
-        }
-        if (Object.prototype.hasOwnProperty.call(payload, "libraryManager")) {
-          updateInput.libraryManager = payload.libraryManager;
         }
 
     if (
@@ -133,12 +122,6 @@ export async function PUT(req: NextRequest) {
       payload.lidarrApiKey !== SECRET_MASK
     ) {
       updateInput.lidarrApiKey = payload.lidarrApiKey;
-    }
-    if (
-      Object.prototype.hasOwnProperty.call(payload, "feedToken") &&
-      payload.feedToken !== SECRET_MASK
-    ) {
-      updateInput.feedToken = payload.feedToken;
     }
 
     const isConnectionTest = Boolean(payload.testJellyfin || payload.testLidarr || payload.testLibraryManager);
@@ -155,10 +138,6 @@ export async function PUT(req: NextRequest) {
             updateInput.lidarrApiKey === undefined
               ? currentConfig?.lidarrApiKey ?? null
               : updateInput.lidarrApiKey,
-          feedToken:
-            updateInput.feedToken === undefined
-              ? currentConfig?.feedToken ?? null
-              : updateInput.feedToken
         }
       : await updateConfig(updateInput);
 
@@ -179,21 +158,7 @@ export async function PUT(req: NextRequest) {
     }
 
     if (payload.testLibraryManager) {
-      if (resolvedConfig.libraryManager === "trackseerr") {
-        if (!resolvedConfig.trackseerrUrl) {
-          return jsonError("Set Trackseerr server URL before testing connection", 400);
-        }
-        if (!resolvedConfig.feedToken) {
-          return jsonError("Set Trackseerr API key before testing connection", 400);
-        }
-
-        const trackseerr = new TrackseerrClient(resolvedConfig.trackseerrUrl, resolvedConfig.feedToken);
-        try {
-          await trackseerr.healthCheck();
-        } catch (error) {
-          throw new ConnectionTestError(connectionTestMessage("Trackseerr", error));
-        }
-      } else if (!resolvedConfig.lidarrUrl) {
+      if (!resolvedConfig.lidarrUrl) {
         return jsonError("Set Lidarr server URL before testing connection", 400);
       } else if (!resolvedConfig.lidarrApiKey) {
         return jsonError("Set Lidarr API key before testing connection", 400);
