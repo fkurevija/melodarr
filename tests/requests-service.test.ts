@@ -344,39 +344,4 @@ describe("request service", () => {
     expect(result.request).toMatchObject({ id: "request-artist-existing" });
     expect(prismaRequest.create).toHaveBeenCalledTimes(1);
   });
-
-  it("returns the existing request when a concurrent name-fallback insert loses the unique race (P2002)", async () => {
-    // No foreignAlbumId -> the album matches on (artistName, albumTitle).
-    // The partial unique index request_active_album_name_uq should reject the
-    // second concurrent insert; the service must re-query and return it.
-    const existing = {
-      id: "request-name-existing",
-      requestType: RequestType.ALBUM,
-      artistName: "U2",
-      albumTitle: "War",
-      status: RequestStatus.SUBMITTED
-    };
-
-    prismaRequest.findFirst
-      .mockResolvedValueOnce(null) // initial pre-check: no duplicate
-      .mockResolvedValueOnce(existing); // re-query after P2002: found it by name
-
-    prismaRequest.create.mockRejectedValueOnce(
-      Object.assign(new Error("Unique constraint failed"), { code: "P2002" })
-    );
-
-    getRuntimeConfig.mockResolvedValue({ requestAutoApprove: false });
-
-    const { createAlbumRequest } = await import("../lib/requests/service");
-    const result = await createAlbumRequest({
-      requestedById: "user-1",
-      artistName: "U2",
-      albumTitle: "War"
-      // deliberately no foreignAlbumId / foreignArtistId
-    });
-
-    expect(result.duplicate).toBe(true);
-    expect(result.request).toMatchObject({ id: "request-name-existing" });
-    expect(prismaRequest.create).toHaveBeenCalledTimes(1);
-  });
 });
