@@ -93,6 +93,31 @@ const hasDuplicateAlbumRequest = async (input: {
   });
 };
 
+const isUniqueViolation = (error: unknown): boolean =>
+  typeof error === "object" &&
+  error !== null &&
+  (error as { code?: string }).code === "P2002";
+
+/**
+ * Insert a request, but if it loses the unique race (P2002) re-query and
+ * return the existing ACTIVE request as a duplicate instead of throwing.
+ * This is the atomic backstop for the check-then-insert window.
+ */
+const createOrExisting = async <T extends { id: string }>(
+  create: () => Promise<T>,
+  findDuplicate: () => Promise<T | null>
+): Promise<{ request: T; duplicate: boolean }> => {
+  try {
+    return { request: await create(), duplicate: false };
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      const duplicate = await findDuplicate();
+      if (duplicate) return { request: duplicate, duplicate: true };
+    }
+    throw error;
+  }
+};
+
 const positiveNumber = (value?: number | null) =>
   typeof value === "number" && value > 0 ? value : undefined;
 
@@ -506,25 +531,33 @@ export const createArtistRequest = async (input: CreateArtistRequestInput) => {
   const config = await getRuntimeConfig();
 
   if (!config.requestAutoApprove) {
-    const pending = await createPendingArtistRequest(input);
-    return { request: pending, duplicate: false };
+    return createOrExisting(
+      () => createPendingArtistRequest(input),
+      () => hasDuplicateArtistRequest(input.foreignArtistId)
+    );
   }
 
-  const created = await prisma.request.create({
-    data: {
-      requestType: RequestType.ARTIST,
-      requestedById: input.requestedById,
-      artistName: input.artistName,
-      foreignArtistId: input.foreignArtistId,
-      mbid: input.mbid,
-      status: RequestStatus.APPROVED
-    }
-  });
+  const created = await createOrExisting(
+    () =>
+      prisma.request.create({
+        data: {
+          requestType: RequestType.ARTIST,
+          requestedById: input.requestedById,
+          artistName: input.artistName,
+          foreignArtistId: input.foreignArtistId,
+          mbid: input.mbid,
+          status: RequestStatus.APPROVED
+        }
+      }),
+    () => hasDuplicateArtistRequest(input.foreignArtistId)
+  );
+
+  if (created.duplicate) return created;
 
   try {
     const result = await submitArtistToLidarr(input);
     const updated = await prisma.request.update({
-      where: { id: created.id },
+      where: { id: created.request.id },
       data: {
         status: result.exists ? RequestStatus.ALREADY_EXISTS : RequestStatus.SUBMITTED,
         lidarrArtistId: result.lidarrArtistId,
@@ -536,7 +569,7 @@ export const createArtistRequest = async (input: CreateArtistRequestInput) => {
     return { request: updated, duplicate: false };
   } catch (error) {
     const updated = await prisma.request.update({
-      where: { id: created.id },
+      where: { id: created.request.id },
       data: {
         status: RequestStatus.FAILED,
         failureReason: toSafeApiError(error, "Unknown Lidarr error").message
@@ -564,26 +597,44 @@ export const createAlbumRequest = async (input: CreateAlbumRequestInput) => {
   const config = await getRuntimeConfig();
 
   if (!config.requestAutoApprove) {
-    const pending = await createPendingAlbumRequest(input);
-    return { request: pending, duplicate: false };
+    return createOrExisting(
+      () => createPendingAlbumRequest(input),
+      () =>
+        hasDuplicateAlbumRequest({
+          foreignAlbumId: input.foreignAlbumId,
+          artistName: input.artistName,
+          albumTitle: input.albumTitle
+        })
+    );
   }
 
-  const created = await prisma.request.create({
-    data: {
-      requestType: RequestType.ALBUM,
-      requestedById: input.requestedById,
-      artistName: input.artistName,
-      albumTitle: input.albumTitle,
-      foreignArtistId: input.foreignArtistId,
-      foreignAlbumId: input.foreignAlbumId,
-      status: RequestStatus.APPROVED
-    }
-  });
+  const created = await createOrExisting(
+    () =>
+      prisma.request.create({
+        data: {
+          requestType: RequestType.ALBUM,
+          requestedById: input.requestedById,
+          artistName: input.artistName,
+          albumTitle: input.albumTitle,
+          foreignArtistId: input.foreignArtistId,
+          foreignAlbumId: input.foreignAlbumId,
+          status: RequestStatus.APPROVED
+        }
+      }),
+    () =>
+      hasDuplicateAlbumRequest({
+        foreignAlbumId: input.foreignAlbumId,
+        artistName: input.artistName,
+        albumTitle: input.albumTitle
+      })
+  );
+
+  if (created.duplicate) return created;
 
   try {
     const result = await submitAlbumToLidarr(input);
     const updated = await prisma.request.update({
-      where: { id: created.id },
+      where: { id: created.request.id },
       data: {
         status: result.exists ? RequestStatus.ALREADY_EXISTS : RequestStatus.SUBMITTED,
         lidarrArtistId: result.lidarrArtistId ?? null,
@@ -596,7 +647,7 @@ export const createAlbumRequest = async (input: CreateAlbumRequestInput) => {
     return { request: updated, duplicate: false };
   } catch (error) {
     const updated = await prisma.request.update({
-      where: { id: created.id },
+      where: { id: created.request.id },
       data: {
         status: RequestStatus.FAILED,
         failureReason: toSafeApiError(error, "Unknown Lidarr error").message

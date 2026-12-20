@@ -277,4 +277,71 @@ describe("request service", () => {
     expect(prismaRequest.update).not.toHaveBeenCalled();
     expect(result).toEqual([]);
   });
+
+  it("returns the existing request when a concurrent insert loses the unique race (P2002)", async () => {
+    // Pre-check finds nothing, but the insert hits the partial unique index
+    // because a concurrent request committed first; the service must re-query
+    // and return that request as a duplicate instead of throwing a 500.
+    const existing = {
+      id: "request-existing",
+      requestType: RequestType.ALBUM,
+      artistName: "U2",
+      albumTitle: "War",
+      status: RequestStatus.SUBMITTED
+    };
+
+    prismaRequest.findFirst
+      .mockResolvedValueOnce(null) // initial pre-check: no duplicate
+      .mockResolvedValueOnce(existing); // re-query after P2002: found it
+
+    prismaRequest.create.mockRejectedValueOnce(
+      Object.assign(new Error("Unique constraint failed"), { code: "P2002" })
+    );
+
+    getRuntimeConfig.mockResolvedValue({ requestAutoApprove: false });
+
+    const { createAlbumRequest } = await import("../lib/requests/service");
+    const result = await createAlbumRequest({
+      requestedById: "user-1",
+      artistName: "U2",
+      albumTitle: "War",
+      foreignArtistId: "artist-u2",
+      foreignAlbumId: "album-war"
+    });
+
+    expect(result.duplicate).toBe(true);
+    expect(result.request).toMatchObject({ id: "request-existing" });
+    // The losing insert must not have been submitted to Lidarr.
+    expect(prismaRequest.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns the existing artist request when a concurrent insert loses the unique race (P2002)", async () => {
+    const existing = {
+      id: "request-artist-existing",
+      requestType: RequestType.ARTIST,
+      artistName: "U2",
+      status: RequestStatus.PENDING
+    };
+
+    prismaRequest.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(existing);
+
+    prismaRequest.create.mockRejectedValueOnce(
+      Object.assign(new Error("Unique constraint failed"), { code: "P2002" })
+    );
+
+    getRuntimeConfig.mockResolvedValue({ requestAutoApprove: false });
+
+    const { createArtistRequest } = await import("../lib/requests/service");
+    const result = await createArtistRequest({
+      requestedById: "user-1",
+      artistName: "U2",
+      foreignArtistId: "artist-u2"
+    });
+
+    expect(result.duplicate).toBe(true);
+    expect(result.request).toMatchObject({ id: "request-artist-existing" });
+    expect(prismaRequest.create).toHaveBeenCalledTimes(1);
+  });
 });
