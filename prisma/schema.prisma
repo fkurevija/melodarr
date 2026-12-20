@@ -39,9 +39,10 @@ model User {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
   lastLoginAt       DateTime?
-  sessions       Session[]
-  requests       Request[]
-}
+    sessions       Session[]
+    requests       Request[]
+    auditLogs      AuditLog[]
+  }
 
 model Session {
   id        String   @id @default(cuid())
@@ -95,4 +96,18 @@ model AppConfig {
   debugMode                Boolean  @default(false)
   createdAt                DateTime @default(now())
   updatedAt                DateTime @updatedAt
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String
+  action      String
+  meta        Json?
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+
+  actor       User     @relation(fields: [actorUserId], references: [id], onDelete: Cascade)
+
+  @@index([actorUserId])
+  @@index([createdAt])
 }
