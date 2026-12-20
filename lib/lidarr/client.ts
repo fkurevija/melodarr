@@ -959,6 +959,11 @@ export class LidarrClient {
   constructor(
     private readonly baseUrl: string,
     private readonly apiKey: string,
+    /**
+     * When enabled, logs additional debug information for Lidarr API requests
+     * and responses. Useful for troubleshooting integration issues. Defaults
+     * to false; can be toggled in Admin Settings.
+     */
     private readonly debug: boolean = false
   ) {
     const safe = validateOutboundUrl(baseUrl);
@@ -2658,7 +2663,10 @@ export class LidarrClient {
       if (
         input.foreignAlbumId
         && error instanceof Error
-        && error.message.includes("UNIQUE constraint failed: Albums.ForeignAlbumId")
+        && (error.message.includes("UNIQUE constraint")
+          || error.message.includes("unique constraint")
+          || error.message.includes("duplicate key")
+          || error.message.includes("already exists"))
       ) {
         const existingAlbum = await this.getExistingAlbumByForeignId(input.foreignAlbumId);
         if (existingAlbum) {

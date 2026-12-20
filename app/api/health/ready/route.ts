@@ -17,7 +17,7 @@ export async function GET() {
     const hasLidarr = Boolean(config.lidarrUrl && config.lidarrApiKey);
 
     if (!hasJellyfin || !hasLidarr) {
-      return jsonError("Missing Jellyfin or Lidarr configuration", 503);
+      return jsonError("Service not ready", 503);
     }
 
     return jsonOk({ status: "ready" });

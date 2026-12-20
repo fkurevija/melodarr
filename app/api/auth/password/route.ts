@@ -7,18 +7,25 @@ import {
   requireAdmin,
   requireUser
 } from "@/lib/auth/session";
+import { enforceLoginRateLimit } from "@/lib/auth/login-rate-limit";
+import { clientIp } from "@/lib/auth/request";
+import { enforceRateLimit } from "@/lib/rate-limit/simple";
 import { prisma } from "@/lib/db/prisma";
 import { jsonError, jsonOk } from "@/lib/http";
 import { validateMutationRequest } from "@/lib/http/mutation-guard";
 
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1),
-  newPassword: z.string().min(8)
+  newPassword: z.string().min(8).regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^a-zA-Z0-9]).{8,}$/, {
+    message: "Password must be at least 8 characters with uppercase, lowercase, number, and symbol"
+  })
 });
 
 const resetPasswordSchema = z.object({
   username: z.string().min(1),
-  newPassword: z.string().min(8)
+  newPassword: z.string().min(8).regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^a-zA-Z0-9]).{8,}$/, {
+    message: "Password must be at least 8 characters with uppercase, lowercase, number, and symbol"
+  })
 });
 
 const canManageLocalPasswords = async (userId: string): Promise<boolean> => {
@@ -48,11 +55,19 @@ export async function PUT(req: NextRequest) {
       return jsonError("Only the setup local admin can change local passwords", 403);
     }
 
-    const body = changePasswordSchema.parse(await req.json());
-
-    if (body.currentPassword === body.newPassword) {
-      return jsonError("New password must be different from current password", 400);
+    // Rate limit password changes per user
+    const changeLimit = await enforceRateLimit(`password:change:${user.id}`, {
+      max: 5,
+      windowSec: 300
+    });
+    if (!changeLimit.allowed) {
+      return jsonError(
+        `Too many password change attempts. Retry in ${changeLimit.retryAfterSec}s`,
+        429
+      );
     }
+
+    const body = changePasswordSchema.parse(await req.json());
 
     const dbUser = await prisma.user.findUnique({
       where: { id: user.id },
@@ -65,7 +80,7 @@ export async function PUT(req: NextRequest) {
 
     const valid = await verifyPassword(body.currentPassword, dbUser.passwordHash);
     if (!valid) {
-      return jsonError("Current password is incorrect", 401);
+      return jsonError("Invalid current password", 401);
     }
 
     const passwordHash = await hashPassword(body.newPassword);
@@ -105,6 +120,18 @@ export async function POST(req: NextRequest) {
       return jsonError("Only the setup local admin can reset local passwords", 403);
     }
 
+    // Rate limit password resets per actor
+    const resetLimit = await enforceRateLimit(`password:reset:${actor.id}`, {
+      max: 5,
+      windowSec: 300
+    });
+    if (!resetLimit.allowed) {
+      return jsonError(
+        `Too many password reset attempts. Retry in ${resetLimit.retryAfterSec}s`,
+        429
+      );
+    }
+
     const body = resetPasswordSchema.parse(await req.json());
 
     const targetUser = await prisma.user.findUnique({
@@ -142,6 +169,6 @@ export async function POST(req: NextRequest) {
     }
 
     const status = (error as { status?: number }).status ?? 500;
-    return jsonError(error instanceof Error ? error.message : "Password reset failed", status);
+    return jsonError(error instanceof Error ? error.message : "Password update failed", status);
   }
 }

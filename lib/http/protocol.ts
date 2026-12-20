@@ -1,4 +1,5 @@
 import { getEffectiveAppUrl } from "@/lib/runtime/app-config";
+import { env } from "@/lib/env";
 
 type HeaderReader = {
   get(name: string): string | null;
@@ -21,12 +22,12 @@ const parseSimpleProto = (value: string | null): string | null => {
 
 export const isHttpsRequest = async (headers: HeaderReader): Promise<boolean> => {
   const forwardedProto = parseForwardedProto(headers.get("forwarded"));
-  if (forwardedProto) {
+  if (forwardedProto && env.trustedProxy) {
     return forwardedProto === "https";
   }
 
   const xForwardedProto = parseSimpleProto(headers.get("x-forwarded-proto"));
-  if (xForwardedProto) {
+  if (xForwardedProto && env.trustedProxy) {
     return xForwardedProto === "https";
   }
 

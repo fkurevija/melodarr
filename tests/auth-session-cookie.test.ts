@@ -21,6 +21,12 @@ const setCookieFor = async (
   opts: { nodeEnv?: string; appUrlValue?: string; clear?: boolean } = {}
 ): Promise<string> => {
   vi.stubEnv("NODE_ENV", opts.nodeEnv ?? "production");
+  // Trust forwarded headers when testing with proxy headers
+  if (headers["x-forwarded-proto"] || headers["forwarded"]) {
+    vi.stubEnv("TRUSTED_PROXY", "true");
+  } else {
+    vi.stubEnv("TRUSTED_PROXY", "false");
+  }
   appUrl = opts.appUrlValue ?? "http://192.168.2.76:30000/";
   const { attachSessionCookie, clearSessionCookie } = await loadSession();
   const response = NextResponse.json({ ok: true });
