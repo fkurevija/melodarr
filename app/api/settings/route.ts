@@ -199,6 +199,9 @@ export async function PUT(req: NextRequest) {
     }
 
     const status = (error as { status?: number }).status ?? 500;
-    return jsonError(error instanceof Error ? error.message : "Failed to update settings", status);
+    // Log details server-side; return a generic message so internal error
+    // text (URLs, hostnames, upstream bodies) is not exposed to the client.
+    console.error("Failed to update settings:", error);
+    return jsonError("Failed to update settings", status);
   }
 }

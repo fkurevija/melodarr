@@ -22,6 +22,9 @@ export async function GET() {
 
     return jsonOk({ status: "ready" });
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : "Not ready", 503);
+    // Log the real cause server-side; return a generic message so the
+    // unauthenticated readiness endpoint never leaks internal error details.
+    console.error("[health/ready] readiness check failed:", error);
+    return jsonError("Not ready", 503);
   }
 }

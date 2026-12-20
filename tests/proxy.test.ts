@@ -101,3 +101,38 @@ describe("content security policy", () => {
     expect(csp).not.toContain("upgrade-insecure-requests");
   });
 });
+
+describe("sensitive-page cache and indexing headers (L4)", () => {
+  const headersOf = (path: string) => proxy(new NextRequest(`https://example.com${path}`)).headers;
+
+  beforeEach(() => {
+    vi.stubEnv("BASE_PATH", "");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("sets no-store and noindex on the setup page", () => {
+    const headers = headersOf("/setup");
+    expect(headers.get("cache-control")).toContain("no-store");
+    expect(headers.get("x-robots-tag")).toContain("noindex");
+  });
+
+  it("sets no-store and noindex on the login page", () => {
+    const headers = headersOf("/login");
+    expect(headers.get("cache-control")).toContain("no-store");
+    expect(headers.get("x-robots-tag")).toContain("noindex");
+  });
+
+  it("sets no-store and noindex on admin and settings sub-pages", () => {
+    expect(headersOf("/admin/settings").get("cache-control")).toContain("no-store");
+    expect(headersOf("/settings/profile").get("x-robots-tag")).toContain("noindex");
+  });
+
+  it("does not add no-store to public discover pages", () => {
+    const headers = headersOf("/discover");
+    expect(headers.get("cache-control")).toBeNull();
+    expect(headers.get("x-robots-tag")).toBeNull();
+  });
+});

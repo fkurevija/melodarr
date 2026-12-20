@@ -36,6 +36,26 @@ const buildContentSecurityPolicy = (nonce: string, upgradeInsecure: boolean): st
     ...(upgradeInsecure ? ["upgrade-insecure-requests"] : [])
   ].join("; ");
 
+// Pages that must never be cached by shared intermediaries or indexed: setup,
+// login, and authenticated admin/settings screens. Sent on every response for
+// these paths (the proxy already runs for all non-static routes).
+const SENSITIVE_PAGE_PREFIXES = ["/setup", "/login", "/admin", "/settings"];
+
+const isSensitivePage = (pathname: string): boolean =>
+  SENSITIVE_PAGE_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+
+const withNoStoreHeaders = (response: NextResponse, pathname: string): NextResponse => {
+  if (isSensitivePage(pathname)) {
+    response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate");
+    response.headers.set("Pragma", "no-cache");
+    response.headers.set("Expires", "0");
+    response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  }
+  return response;
+};
+
 export function proxy(request: NextRequest) {
   const nonce = Buffer.from(randomUUID()).toString("base64");
   const contentSecurityPolicy = buildContentSecurityPolicy(nonce, requestIsSecure(request));
@@ -52,12 +72,12 @@ export function proxy(request: NextRequest) {
     url.pathname = pathname === basePath ? "/discover" : pathname.slice(basePath.length) || "/discover";
     const response = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
     response.headers.set("Content-Security-Policy", contentSecurityPolicy);
-    return response;
+    return withNoStoreHeaders(response, pathname);
   }
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", contentSecurityPolicy);
-  return response;
+  return withNoStoreHeaders(response, pathname);
 }
 
 export const config = {
