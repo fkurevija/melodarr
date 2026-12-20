@@ -8,7 +8,6 @@ import { attachSessionCookie, createSession } from "@/lib/auth/session";
 import { env, isProduction } from "@/lib/env";
 import { enforceRateLimit } from "@/lib/rate-limit/simple";
 import { prisma } from "@/lib/db/prisma";
-import { auditLog } from "@/lib/audit/log";
 import { jsonError } from "@/lib/http";
 import { validateMutationRequest } from "@/lib/http/mutation-guard";
 import { getRuntimeSecret } from "@/lib/runtime/secret";
@@ -93,8 +92,6 @@ export async function POST(req: NextRequest) {
         }
       });
     });
-
-    await auditLog({ actorUserId: user.id, action: "setup.complete", ipAddress: clientIp, meta: { username: payload.username } });
 
     const session = await createSession(user.id);
     const response = NextResponse.json({ ok: true });

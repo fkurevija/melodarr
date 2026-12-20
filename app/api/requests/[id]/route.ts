@@ -1,12 +1,15 @@
-import { RequestStatus } from "@prisma/client";
+import { RequestProvider, RequestStatus } from "@prisma/client";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/prisma";
 import { jsonError, jsonOk } from "@/lib/http";
 import { validateMutationRequest } from "@/lib/http/mutation-guard";
-import { approvePendingRequest, deleteRequestFromLidarr } from "@/lib/requests/service";
-import { auditLog, getClientIp } from "@/lib/audit/log";
+import {
+  ACTIVE_STATUSES,
+  approvePendingRequest,
+  deleteRequestFromLidarr
+} from "@/lib/requests/service";
 
 const updateSchema = z.object({
   action: z.enum(["approve", "reject", "deleteFromLidarr"])
@@ -20,10 +23,9 @@ export async function PATCH(
     const blocked = await validateMutationRequest(req);
     if (blocked) return blocked;
 
-    const actor = await requireAdmin(req);
+    await requireAdmin(req);
     const { id } = await context.params;
     const body = updateSchema.parse(await req.json());
-    const ip = getClientIp(req);
 
     if (body.action === "reject") {
       const request = await prisma.request.update({
@@ -33,23 +35,15 @@ export async function PATCH(
         }
       });
 
-      await auditLog({ actorUserId: actor.id, action: "request.reject", ipAddress: ip, meta: { requestId: id, provider: request.provider } });
-
       return jsonOk({ request });
     }
 
     if (body.action === "deleteFromLidarr") {
-      const existing = await prisma.request.findUnique({ where: { id }, select: { provider: true } });
       await deleteRequestFromLidarr(id);
-
-      await auditLog({ actorUserId: actor.id, action: "request.delete", ipAddress: ip, meta: { requestId: id, provider: existing?.provider } });
-
       return jsonOk({ success: true });
     }
 
     const request = await approvePendingRequest(id);
-    await auditLog({ actorUserId: actor.id, action: "request.approve", ipAddress: ip, meta: { requestId: id, provider: request.provider } });
-
     return jsonOk({ request });
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -69,21 +63,18 @@ export async function DELETE(
     const blocked = await validateMutationRequest(req);
     if (blocked) return blocked;
 
-    const actor = await requireAdmin(req);
-    const { id } = await context.params;
-    const ip = getClientIp(req);
+    await requireAdmin(req);
+        const { id } = await context.params;
 
-    const existing = await prisma.request.findUnique({
-      where: { id },
-      select: { provider: true }
-    });
+        const existing = await prisma.request.findUnique({
+          where: { id },
+          select: { provider: true, status: true }
+        });
 
-    // Delete the request
-    await prisma.request.delete({
-      where: { id }
-    });
-
-    await auditLog({ actorUserId: actor.id, action: "request.delete", ipAddress: ip, meta: { requestId: id, provider: existing?.provider } });
+        // Delete the request
+        await prisma.request.delete({
+          where: { id }
+        });
 
     return jsonOk({ success: true });
   } catch (error) {

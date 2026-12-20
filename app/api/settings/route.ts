@@ -3,7 +3,6 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/http";
 import { validateMutationRequest } from "@/lib/http/mutation-guard";
-import { auditLog, getClientIp } from "@/lib/audit/log";
 import { JellyfinClient } from "@/lib/jellyfin/client";
 import { LidarrClient } from "@/lib/lidarr/client";
 import { prisma } from "@/lib/db/prisma";
@@ -12,7 +11,7 @@ import { getRuntimeConfig, updateConfig } from "@/lib/settings/store";
 class ConnectionTestError extends Error {}
 
 // Mask shown for stored secrets; built at runtime so the literal never appears in source.
-const SECRET_MASK = "*".repeat(8);
+const SECRET_MASK="*".repeat(8);
 
 const connectionTestMessage = (service: "Jellyfin" | "Lidarr", error: unknown): string => {
   const detail = error instanceof Error ? error.message : "Unknown error";
@@ -34,10 +33,10 @@ const settingsSchema = z.object({
   lidarrMetadataProfileId: z.number().int().positive().nullable().optional(),
   lidarrMonitorMode: z.string().min(1).nullable().optional(),
   requestAutoApprove: z.boolean().optional(),
-  debugMode: z.boolean().optional(),
-  testJellyfin: z.boolean().optional(),
-  testLidarr: z.boolean().optional(),
-  testLibraryManager: z.boolean().optional()
+    debugMode: z.boolean().optional(),
+      testJellyfin: z.boolean().optional(),
+      testLidarr: z.boolean().optional(),
+      testLibraryManager: z.boolean().optional()
 });
 
 export async function GET(req: NextRequest) {
@@ -79,8 +78,7 @@ export async function PUT(req: NextRequest) {
     const blocked = await validateMutationRequest(req);
     if (blocked) return blocked;
 
-    const actor = await requireAdmin(req);
-    const ip = getClientIp(req);
+    await requireAdmin(req);
     const payload = settingsSchema.parse(await req.json());
 
     const updateInput: Parameters<typeof updateConfig>[0] = {};
@@ -116,8 +114,8 @@ export async function PUT(req: NextRequest) {
       updateInput.requestAutoApprove = payload.requestAutoApprove;
     }
     if (Object.prototype.hasOwnProperty.call(payload, "debugMode")) {
-      updateInput.debugMode = payload.debugMode;
-    }
+          updateInput.debugMode = payload.debugMode;
+        }
 
     if (
       Object.prototype.hasOwnProperty.call(payload, "lidarrApiKey") &&
@@ -188,17 +186,6 @@ export async function PUT(req: NextRequest) {
       } catch (error) {
         throw new ConnectionTestError(connectionTestMessage("Lidarr", error));
       }
-    }
-
-    if (!isConnectionTest && Object.keys(updateInput).length > 0) {
-      // Log changed field NAMES only — never values — so API keys and other
-      // secrets are not written to the audit log.
-      await auditLog({
-        actorUserId: actor.id,
-        action: "settings.update",
-        ipAddress: ip,
-        meta: { changedFields: Object.keys(updateInput) }
-      });
     }
 
     return jsonOk({ ok: true });

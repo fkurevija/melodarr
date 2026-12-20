@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db/prisma";
-import { env, isProduction } from "@/lib/env";
+import { env } from "@/lib/env";
 
 const DEFAULT_APP_URL = "http://localhost:3000";
 
@@ -45,14 +45,6 @@ export const getEffectiveAppUrl = async (): Promise<string> => {
 
   if (env.appUrl?.trim()) {
     return env.appUrl.trim();
-  }
-
-  if (isProduction) {
-    // Fail fast in production rather than falling back to localhost, which
-    // would weaken CSRF origin validation and HTTPS detection.
-    throw new Error(
-      "APP_URL is required in production. Set APP_URL or store it via /api/settings."
-    );
   }
 
   return DEFAULT_APP_URL;

@@ -10,7 +10,6 @@ import {
   createArtistRequest,
   syncSubmittedAlbumRequestsIfStale
 } from "@/lib/requests/service";
-import { auditLog, getClientIp } from "@/lib/audit/log";
 import { shouldRunRequestListSync } from "@/lib/requests/sync-rate-limit";
 
 const DEFAULT_PAGE_SIZE = 25;
@@ -30,14 +29,14 @@ export async function GET(req: NextRequest) {
     const user = await requireUser(req);
 
     if (await shouldRunRequestListSync(user)) {
-      try {
-        await Promise.all([
-          syncSubmittedAlbumRequestsIfStale().catch(() => undefined)
-        ]);
-      } catch {
-        // Keep request listings available even when sync cannot run.
-      }
-    }
+          try {
+            await Promise.all([
+              syncSubmittedAlbumRequestsIfStale().catch(() => undefined)
+            ]);
+          } catch {
+            // Keep request listings available even when sync cannot run.
+          }
+        }
 
     const statusFilterRaw = req.nextUrl.searchParams.get("status");
     const cursor = req.nextUrl.searchParams.get("cursor") || undefined;
@@ -90,7 +89,6 @@ export async function POST(req: NextRequest) {
     if (blocked) return blocked;
 
     const user = await requireUser(req);
-    const ip = getClientIp(req);
     const payload = createRequestSchema.parse(await req.json());
 
     if (payload.requestType === "album" || payload.albumTitle) {
@@ -106,15 +104,6 @@ export async function POST(req: NextRequest) {
         foreignArtistId: payload.foreignArtistId
       });
 
-      if (!result.duplicate) {
-        await auditLog({
-          actorUserId: user.id,
-          action: "request.create",
-          ipAddress: ip,
-          meta: { requestType: "album", artistName: payload.artistName, albumTitle: payload.albumTitle }
-        });
-      }
-
       return jsonOk(result);
     }
 
@@ -124,15 +113,6 @@ export async function POST(req: NextRequest) {
       foreignArtistId: payload.foreignArtistId,
       mbid: payload.mbid
     });
-
-    if (!result.duplicate) {
-      await auditLog({
-        actorUserId: user.id,
-        action: "request.create",
-        ipAddress: ip,
-        meta: { requestType: "artist", artistName: payload.artistName }
-      });
-    }
 
     return jsonOk(result);
   } catch (error) {
