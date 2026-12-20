@@ -51,25 +51,21 @@ describe("runtime secret", () => {
     expect(upsert).not.toHaveBeenCalled();
   });
 
-  it("generates and stores a runtime secret in development when no env secret is set", async () => {
+  it("throws when SESSION_SECRET is not set in development", async () => {
     sessionSecret = undefined;
     getStoredRuntimeFields.mockResolvedValue({
       appUrl: null,
       runtimeSecret: null,
       jellyfinApiKeyEncrypted: null,
-      lidarrApiKeyEncrypted: null,
+      lidarrApiKeyEncrypted: null
     });
 
     const { getRuntimeSecret } = await import("../lib/runtime/secret");
-    const secret = await getRuntimeSecret();
 
-    expect(secret).toMatch(/^[0-9a-f]{128}$/);
-    expect(upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        update: { runtimeSecret: secret },
-        create: { id: 1, runtimeSecret: secret },
-      })
+    await expect(getRuntimeSecret()).rejects.toThrow(
+      "SESSION_SECRET is required. Set it in your environment or .env file."
     );
+    expect(upsert).not.toHaveBeenCalled();
   });
 
   it("uses SESSION_SECRET without overwriting an existing stored runtime secret", async () => {

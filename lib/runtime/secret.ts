@@ -1,4 +1,3 @@
-import { randomBytes } from "crypto";
 import { prisma } from "@/lib/db/prisma";
 import { env, isProduction } from "@/lib/env";
 import { getStoredRuntimeFields } from "@/lib/runtime/app-config";
@@ -42,8 +41,7 @@ export const getRuntimeSecret = async (): Promise<string> => {
     );
   }
 
-  const created = randomBytes(64).toString("hex");
-  await saveRuntimeSecret(created);
-  cachedSecret = created;
-  return created;
+  throw new Error(
+    "SESSION_SECRET is required. Set it in your environment or .env file."
+  );
 };
