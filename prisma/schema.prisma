@@ -31,18 +31,18 @@ enum RequestProvider {
 }
 
 model User {
-  id             String    @id @default(cuid())
-  jellyfinUserId String?   @unique
-  username       String    @unique
+  id             String     @id @default(cuid())
+  jellyfinUserId String?    @unique
+  username       String     @unique
   passwordHash   String?
-  role           Role      @default(USER)
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
-  lastLoginAt       DateTime?
-    sessions       Session[]
-    requests       Request[]
-    auditLogs      AuditLog[]
-  }
+  role           Role       @default(USER)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  lastLoginAt    DateTime?
+  sessions       Session[]
+  requests       Request[]
+  auditLogs      AuditLog[]
+}
 
 model Session {
   id        String   @id @default(cuid())
@@ -56,23 +56,23 @@ model Session {
 }
 
 model Request {
-  id               String        @id @default(cuid())
-  requestedById    String
-  requestType      RequestType   @default(ARTIST)
-  artistName       String
-  albumTitle       String?
-  foreignArtistId  String?
-  foreignAlbumId   String?
-  mbid             String?
-  status           RequestStatus @default(PENDING)
-  lidarrArtistId   Int?
-    lidarrAlbumId    Int?
-    lidarrResponse   Json?
-    provider         RequestProvider @default(LIDARR)
-    failureReason    String?
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
-  requestedBy      User          @relation(fields: [requestedById], references: [id], onDelete: Cascade)
+  id              String          @id @default(cuid())
+  requestedById   String
+  requestType     RequestType     @default(ARTIST)
+  artistName      String
+  albumTitle      String?
+  foreignArtistId String?
+  foreignAlbumId  String?
+  mbid            String?
+  status          RequestStatus   @default(PENDING)
+  lidarrArtistId  Int?
+  lidarrAlbumId   Int?
+  lidarrResponse  Json?
+  provider        RequestProvider @default(LIDARR)
+  failureReason   String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  requestedBy     User            @relation(fields: [requestedById], references: [id], onDelete: Cascade)
 
   @@index([requestedById])
   @@index([status])
@@ -81,21 +81,21 @@ model Request {
 }
 
 model AppConfig {
-  id                       Int      @id @default(1)
-  appUrl                   String?
-  runtimeSecret            String?
-  jellyfinUrl              String?
-  jellyfinApiKeyEncrypted  String?
-  lidarrUrl                String?
-  lidarrApiKeyEncrypted    String?
-  lidarrRootFolder         String?
-  lidarrQualityProfileId   Int?
-  lidarrMetadataProfileId  Int?
-  lidarrMonitorMode        String?  @default("all")
-  requestAutoApprove       Boolean  @default(true)
-  debugMode                Boolean  @default(false)
-  createdAt                DateTime @default(now())
-  updatedAt                DateTime @updatedAt
+  id                      Int      @id @default(1)
+  appUrl                  String?
+  runtimeSecret           String?
+  jellyfinUrl             String?
+  jellyfinApiKeyEncrypted String?
+  lidarrUrl               String?
+  lidarrApiKeyEncrypted   String?
+  lidarrRootFolder        String?
+  lidarrQualityProfileId  Int?
+  lidarrMetadataProfileId Int?
+  lidarrMonitorMode       String?  @default("all")
+  requestAutoApprove      Boolean  @default(true)
+  debugMode               Boolean  @default(false)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
 }
 
 model AuditLog {
@@ -106,7 +106,7 @@ model AuditLog {
   ipAddress   String?
   createdAt   DateTime @default(now())
 
-  actor       User     @relation(fields: [actorUserId], references: [id], onDelete: Cascade)
+  actor User @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
 
   @@index([actorUserId])
   @@index([createdAt])

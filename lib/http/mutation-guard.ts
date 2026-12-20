@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { env } from "@/lib/env";
+import { env, isProduction } from "@/lib/env";
 import { jsonError } from "@/lib/http";
 import { getEffectiveAppUrl } from "@/lib/runtime/app-config";
 
@@ -37,12 +37,18 @@ const getHeaderOrigin = (input: {
 };
 
 const getAllowedOrigin = async (): Promise<string> => {
-  try {
-    return new URL(await getEffectiveAppUrl()).origin;
-  } catch {
-    return new URL("http://localhost:3000").origin;
-  }
+  // In production with APP_URL unset this throws (no silent localhost
+  // fallback). Callers must not swallow that: it means CSRF cannot be
+  // trusted via the configured origin.
+  return new URL(await getEffectiveAppUrl()).origin;
 };
+
+// Routes that must remain functional in production before APP_URL is
+// configured, so the app can bootstrap/authenticate and fix the config.
+// They still enforce CSRF via the request origin + forwarded headers below.
+const BOOTSTRAP_PATHS = ["/api/setup", "/api/settings", "/api/auth/login"];
+
+const isBootstrapRoute = (url: string): boolean => BOOTSTRAP_PATHS.some((p) => url.includes(p));
 
 const getRequestUrlOrigin = (url: string): string | null => {
   try {
@@ -87,11 +93,22 @@ export const validateMutationRequest = async (
   const requestOrigin = getOrigin(req.headers.get("origin"));
   if (!requestOrigin) return null;
 
-  const allowedOrigins = new Set([
-    await getAllowedOrigin(),
+  const allowedOrigins = new Set<string>([
     getRequestUrlOrigin(req.url),
     ...(env.trustedProxy ? getHeaderOrigins(req.headers, requestOrigin) : [])
   ].filter((origin): origin is string => Boolean(origin)));
+
+  try {
+    allowedOrigins.add(await getAllowedOrigin());
+  } catch {
+    // Production without APP_URL: fail fast on mutations that would rely on
+    // the configured origin, rather than silently allowing localhost.
+    // Bootstrap routes (setup/settings/login) still work via the request
+    // origin above so the config can be fixed.
+    if (isProduction && !isBootstrapRoute(req.url)) {
+      return jsonError("APP_URL is not configured in production", 503);
+    }
+  }
 
   if (!allowedOrigins.has(requestOrigin)) {
     return jsonError("Request origin is not allowed", 403);

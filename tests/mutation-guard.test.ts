@@ -3,17 +3,30 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { validateMutationRequest } from "../lib/http/mutation-guard";
 import { getEffectiveAppUrl } from "@/lib/runtime/app-config";
 
-const { trustedProxyState } = vi.hoisted(() => ({ trustedProxyState: { value: false } }));
+const { trustedProxyState, productionState } = vi.hoisted(() => ({
+  trustedProxyState: { value: false },
+  productionState: { value: false }
+}));
 
 vi.mock("@/lib/env", () => ({
-  env: { get trustedProxy() { return trustedProxyState.value; } }
+  env: {
+    get trustedProxy() {
+      return trustedProxyState.value;
+    }
+  },
+  get isProduction() {
+    return productionState.value;
+  }
 }));
 
 vi.mock("@/lib/runtime/app-config", () => ({
   getEffectiveAppUrl: vi.fn(async () => "https://melodarr.example.com")
 }));
 
-beforeEach(() => { trustedProxyState.value = false; });
+beforeEach(() => {
+  trustedProxyState.value = false;
+  productionState.value = false;
+});
 
 const request = (input: { method: string; headers?: Record<string, string> }) => ({
   method: input.method,
@@ -22,21 +35,34 @@ const request = (input: { method: string; headers?: Record<string, string> }) =>
 });
 
 describe("validateMutationRequest", () => {
-  it("falls back to the localhost app origin when app config is invalid", async () => {
-    vi.mocked(getEffectiveAppUrl).mockResolvedValueOnce("not-a-url");
+  it("fails fast (503) on non-bootstrap mutations when APP_URL is unset/invalid in production", async () => {
+    productionState.value = true;
+    vi.mocked(getEffectiveAppUrl).mockRejectedValueOnce(new Error("APP_URL required"));
 
-    await expect(
-      validateMutationRequest({
-        ...request({
-          method: "POST",
-          headers: {
-            origin: "http://localhost:3000",
-            "sec-fetch-site": "same-origin"
-          }
-        }),
-        url: "https://proxy.example.com/api/setup"
-      })
-    ).resolves.toBeNull();
+    const res = await validateMutationRequest({
+      ...request({
+        method: "POST",
+        headers: { origin: "https://melodarr.example.com", "sec-fetch-site": "same-origin" }
+      }),
+      url: "https://proxy.example.com/api/requests"
+    });
+
+    expect(res?.status).toBe(503);
+  });
+
+  it("allows the setup bootstrap route when APP_URL is unset in production (via request-origin CSRF)", async () => {
+    productionState.value = true;
+    vi.mocked(getEffectiveAppUrl).mockRejectedValueOnce(new Error("APP_URL required"));
+
+    const res = await validateMutationRequest({
+      ...request({
+        method: "POST",
+        headers: { origin: "https://proxy.example.com", "sec-fetch-site": "same-origin" }
+      }),
+      url: "https://proxy.example.com/api/setup"
+    });
+
+    expect(res).toBeNull();
   });
 
   it("allows safe methods", async () => {

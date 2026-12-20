@@ -7,11 +7,9 @@ import {
   requireAdmin,
   requireUser
 } from "@/lib/auth/session";
-import { enforceLoginRateLimit } from "@/lib/auth/login-rate-limit";
-import { clientIp } from "@/lib/auth/request";
 import { enforceRateLimit } from "@/lib/rate-limit/simple";
 import { prisma } from "@/lib/db/prisma";
-import { auditLog } from "@/lib/audit/log";
+import { auditLog, getClientIp } from "@/lib/audit/log";
 import { jsonError, jsonOk } from "@/lib/http";
 import { validateMutationRequest } from "@/lib/http/mutation-guard";
 
@@ -97,7 +95,7 @@ export async function PUT(req: NextRequest) {
       });
     });
 
-    await auditLog({ actorUserId: user.id, action: "password.change", ipAddress: clientIp(req), meta: { target: "self" } });
+    await auditLog({ actorUserId: user.id, action: "password.change", ipAddress: getClientIp(req), meta: { target: "self" } });
 
     const session = await createSession(user.id);
     const response = jsonOk({ ok: true });
@@ -159,7 +157,7 @@ export async function POST(req: NextRequest) {
       });
     });
 
-    await auditLog({ actorUserId: actor.id, action: "password.reset", ipAddress: clientIp(req), meta: { target: targetUser.username } });
+    await auditLog({ actorUserId: actor.id, action: "password.reset", ipAddress: getClientIp(req), meta: { target: targetUser.username } });
 
     if (targetUser.id === actor.id) {
       const session = await createSession(actor.id);

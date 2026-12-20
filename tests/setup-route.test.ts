@@ -180,7 +180,7 @@ describe("POST /api/setup", () => {
       );
     }
 
-    expect(keys).toEqual(Array.from({ length: 5 }, () => "setup:ip:unknown"));
+    expect(keys).toEqual(Array.from({ length: 5 }, () => "setup:ip:null"));
   });
 
   it("uses X-Forwarded-For when behind a trusted proxy", async () => {
@@ -193,10 +193,11 @@ describe("POST /api/setup", () => {
       })
     );
 
-    expect(enforceRateLimit).toHaveBeenCalledWith("setup:ip:203.0.113.9", {
-      max: 10,
-      windowSec: 900
-    });
+    // rightmost hop is what the trusted proxy appended (spoof-resistant)
+        expect(enforceRateLimit).toHaveBeenCalledWith("setup:ip:10.0.0.1", {
+          max: 10,
+          windowSec: 900
+        });
   });
 
   it("rejects a configured setup token shorter than 16 characters", async () => {

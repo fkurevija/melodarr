@@ -18,4 +18,4 @@ CREATE INDEX "AuditLog_createdAt_idx" ON "AuditLog"("createdAt");
 
 ALTER TABLE "AuditLog" ADD CONSTRAINT "AuditLog_actorUserId_fkey"
   FOREIGN KEY ("actorUserId") REFERENCES "User"("id")
-  ON DELETE CASCADE ON UPDATE CASCADE;
+  ON DELETE RESTRICT ON UPDATE CASCADE;

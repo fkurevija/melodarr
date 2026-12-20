@@ -1015,6 +1015,10 @@ export class LidarrClient {
   private async request<T>(path: string, init?: RequestInit): Promise<T> {
       const url = `${this.baseUrl.replace(/\/$/, "")}${path}`;
 
+      if (this.debug) {
+        console.debug(`[lidarr] ${init?.method ?? "GET"} ${path}`);
+      }
+
       const response = await fetch(url, {
         ...init,
         headers: {
@@ -1025,15 +1029,19 @@ export class LidarrClient {
         ...this.getTimeoutInit()
       });
 
-    if (!response.ok) {
-      const text = await response.text();
-      const error = new Error(`Lidarr API error (${response.status}): ${text}`);
-      Object.assign(error, { status: response.status });
-      throw error;
-    }
+      if (this.debug) {
+        console.debug(`[lidarr] ${response.status} ${path}`);
+      }
 
-    return (await response.json()) as T;
-  }
+      if (!response.ok) {
+        const text = await response.text();
+        const error = new Error(`Lidarr API error (${response.status}): ${text}`);
+        Object.assign(error, { status: response.status });
+        throw error;
+      }
+
+      return (await response.json()) as T;
+    }
 
   private async tryRequest<T>(path: string, init?: RequestInit): Promise<T | null> {
     try {

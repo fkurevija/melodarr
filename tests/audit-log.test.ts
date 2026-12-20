@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const auditLogCreate = vi.fn();
 
+// Mutable trustedProxy so gating can be tested both ways.
+const state = vi.hoisted(() => ({ trustedProxy: true }));
+
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     auditLog: {
@@ -11,7 +14,11 @@ vi.mock("@/lib/db/prisma", () => ({
 }));
 
 vi.mock("@/lib/env", () => ({
-  env: { trustedProxy: true }
+  env: {
+    get trustedProxy() {
+      return state.trustedProxy;
+    }
+  }
 }));
 
 describe("audit log", () => {
@@ -40,7 +47,7 @@ describe("audit log", () => {
     });
   });
 
-  it("omits meta when absent (JSON null handled as SQL NULL)", async () => {
+  it("omits meta when absent (SQL NULL)", async () => {
     auditLogCreate.mockResolvedValue({ id: "log-2" });
     const { auditLog } = await import("../lib/audit/log");
 
@@ -62,5 +69,37 @@ describe("audit log", () => {
 
     expect(error).toHaveBeenCalled();
     error.mockRestore();
+  });
+});
+
+describe("getClientIp", () => {
+  const req = (headers: Record<string, string>) =>
+    new Request("http://localhost/api/test", { headers });
+
+  it("returns null when TRUSTED_PROXY is disabled (ignores XFF)", async () => {
+    state.trustedProxy = false;
+    const { getClientIp } = await import("../lib/audit/log");
+    expect(getClientIp(req({ "x-forwarded-for": "1.2.3.4" }))).toBeNull();
+  });
+
+  it("returns the rightmost XFF hop when trusted (proxy-appended real IP)", async () => {
+    state.trustedProxy = true;
+    const { getClientIp } = await import("../lib/audit/log");
+    // Leftmost is client-prependable; rightmost is what the trusted proxy added.
+    expect(getClientIp(req({ "x-forwarded-for": "6.6.6.6, 203.0.113.9" }))).toBe(
+      "203.0.113.9"
+    );
+  });
+
+  it("returns the single hop when there is only one", async () => {
+    state.trustedProxy = true;
+    const { getClientIp } = await import("../lib/audit/log");
+    expect(getClientIp(req({ "x-forwarded-for": "203.0.113.9" }))).toBe("203.0.113.9");
+  });
+
+  it("returns null when the header is absent", async () => {
+    state.trustedProxy = true;
+    const { getClientIp } = await import("../lib/audit/log");
+    expect(getClientIp(req({}))).toBeNull();
   });
 });
