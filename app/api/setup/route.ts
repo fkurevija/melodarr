@@ -8,6 +8,7 @@ import { attachSessionCookie, createSession } from "@/lib/auth/session";
 import { env, isProduction } from "@/lib/env";
 import { enforceRateLimit } from "@/lib/rate-limit/simple";
 import { prisma } from "@/lib/db/prisma";
+import { auditLog, getClientIp } from "@/lib/audit/log";
 import { jsonError } from "@/lib/http";
 import { validateMutationRequest } from "@/lib/http/mutation-guard";
 import { getRuntimeSecret } from "@/lib/runtime/secret";
@@ -22,18 +23,6 @@ const tokensMatch = (left: string, right: string): boolean => {
   const leftBuffer = Buffer.from(left);
   const rightBuffer = Buffer.from(right);
   return leftBuffer.length === rightBuffer.length && timingSafeEqual(leftBuffer, rightBuffer);
-};
-
-const getClientIp = (req: NextRequest): string => {
-  // Only trust forwarding headers from a proxy we explicitly configured.
-  // Otherwise a client could rotate X-Real-IP/X-Forwarded-For to evade rate limits.
-  if (!env.trustedProxy) return "unknown";
-
-  const forwarded = req.headers.get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim();
-  if (ip) return ip;
-
-  return req.headers.get("x-real-ip")?.trim() || "unknown";
 };
 
 export async function POST(req: NextRequest) {
@@ -92,6 +81,8 @@ export async function POST(req: NextRequest) {
         }
       });
     });
+
+    await auditLog({ actorUserId: user.id, action: "setup.complete", ipAddress: clientIp, meta: { username: payload.username } });
 
     const session = await createSession(user.id);
     const response = NextResponse.json({ ok: true });

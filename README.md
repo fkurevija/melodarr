@@ -215,7 +215,7 @@ and Redis together.
 | `POSTGRES_USER` | `melodarr` | Database username for Docker Compose |
 | `POSTGRES_PASSWORD` | `melodarr` | Database password for Docker Compose |
 | `POSTGRES_DB` | `melodarr` | Database name for Docker Compose |
-| `APP_URL` | - | Application URL for OAuth and cookies |
+| `APP_URL` | - | Application URL for OAuth and cookies (required in production; fail-fast if unset) |
 | `JELLYFIN_URL` | - | Optional Jellyfin server URL for shared user login |
 | `JELLYFIN_API_KEY` | - | Optional Jellyfin API key for shared user login |
 | `LIDARR_URL` | - | Lidarr server URL |
