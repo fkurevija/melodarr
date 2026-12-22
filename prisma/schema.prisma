@@ -78,6 +78,7 @@ model Request {
   @@index([status])
   @@index([foreignArtistId])
   @@index([foreignAlbumId])
+  @@unique([foreignArtistId, foreignAlbumId, status])
 }
 
 model AppConfig {
