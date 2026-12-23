@@ -89,7 +89,7 @@ test("validates setup password confirmation before submitting", async ({ page })
 
   await expect(page.locator("#setup-confirm-password-error")).toBeVisible();
   await expect(page.getByLabel("Confirm Password")).toHaveAttribute("aria-invalid", "true");
-  await expect(page).toHaveURL(/\\/setup$/);
+  await expect(page).toHaveURL(/\/setup$/);
 });
 
 test("redirects protected discovery pages to setup before initialization", async ({ page }) => {

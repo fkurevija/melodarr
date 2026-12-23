@@ -39,6 +39,7 @@ const buildContentSecurityPolicy = (nonce: string, upgradeInsecure: boolean): st
     "frame-ancestors 'none'",
     ...(upgradeInsecure ? ["upgrade-insecure-requests"] : [])
   ].join("; ");
+}
 
 // Pages that must never be cached by shared intermediaries or indexed: setup,
 // login, and authenticated admin/settings screens. Sent on every response for
