@@ -363,6 +363,18 @@ select {
   opacity: 0.5;
 }
 
+/* Field with a validation error (e.g. password confirmation mismatch) */
+.field-error {
+  border-color: var(--danger);
+}
+.field-error:focus {
+  border-color: var(--danger);
+  box-shadow:
+    0 0 0 3px rgba(248, 113, 113, 0.15),
+    0 0 20px rgba(248, 113, 113, 0.1);
+  background-color: var(--bg-soft);
+}
+
 /* Select element styled consistently with field */
 .field-select {
   @apply w-full rounded-2xl border px-4 py-3 text-sm outline-none transition-all appearance-none;

@@ -87,7 +87,8 @@ test("validates setup password confirmation before submitting", async ({ page })
   await page.getByLabel("Confirm Password").fill("different-password");
   await page.getByRole("button", { name: "Create Administrator" }).click();
 
-  await expect(page.getByText("Passwords do not match.")).toBeVisible();
+  await expect(page.locator("#setup-confirm-password-error")).toBeVisible();
+  await expect(page.getByLabel("Confirm Password")).toHaveAttribute("aria-invalid", "true");
   await expect(page).toHaveURL(/\/setup$/);
 });
 
