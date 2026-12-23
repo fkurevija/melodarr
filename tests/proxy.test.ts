@@ -100,6 +100,26 @@ describe("content security policy", () => {
 
     expect(csp).not.toContain("upgrade-insecure-requests");
   });
+
+  it("allows unsafe-eval in development for Next.js dev tooling", () => {
+    vi.stubEnv("NODE_ENV", "development");
+
+    const csp = cspOf(new NextRequest("http://localhost:3000/discover"));
+
+    expect(csp).toContain("script-src 'self' 'nonce-");
+    expect(csp).toContain("'strict-dynamic'");
+    expect(csp).toContain("'unsafe-eval'");
+  });
+
+  it("omits unsafe-eval outside of development", () => {
+    vi.stubEnv("NODE_ENV", "production");
+
+    const csp = cspOf(new NextRequest("http://localhost:3000/discover"));
+
+    expect(csp).toContain("script-src 'self' 'nonce-");
+    expect(csp).toContain("'strict-dynamic'");
+    expect(csp).not.toContain("'unsafe-eval'");
+  });
 });
 
 describe("sensitive-page cache and indexing headers (L4)", () => {

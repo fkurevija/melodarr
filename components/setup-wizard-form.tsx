@@ -24,14 +24,23 @@ export function SetupWizardForm() {
   const toast = useToast();
   const [state, setState] = useState<SetupState>(initialState);
   const [saving, setSaving] = useState(false);
+  const [passwordMismatch, setPasswordMismatch] = useState(false);
+
+  const usernameMaxLength = 100;
+  const usernameRemaining = usernameMaxLength - state.username.length;
+
+  const clearPasswordMismatch = () => void setPasswordMismatch(false);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
 
     if (state.password !== state.confirmPassword) {
+      setPasswordMismatch(true);
       toast.error("Passwords do not match.", "Setup");
       return;
     }
+
+    setPasswordMismatch(false);
 
     setSaving(true);
 
@@ -85,19 +94,24 @@ export function SetupWizardForm() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block text-sm" htmlFor="setup-username">
-              <span className="mb-2 block text-muted">Username</span>
-              <input
-                id="setup-username"
-                required
-                autoComplete="username"
-                maxLength={100}
-                value={state.username}
-                onChange={(event) => setState((prev) => ({ ...prev, username: event.target.value }))}
-                className="field"
-                placeholder="Choose a username"
-              />
-            </label>
+            <div>
+              <label className="block text-sm" htmlFor="setup-username">
+                <span className="mb-2 block text-muted">Username</span>
+                <input
+                  id="setup-username"
+                  required
+                  autoComplete="username"
+                  maxLength={100}
+                  value={state.username}
+                  onChange={(event) => setState((prev) => ({ ...prev, username: event.target.value }))}
+                  className="field"
+                  placeholder="Choose a username"
+                />
+              </label>
+              <p className={`text-xs ${usernameRemaining === 0 ? "text-danger" : "text-muted"}`}>
+                {usernameRemaining} characters remaining
+              </p>
+            </div>
             <div className="hidden sm:block" aria-hidden="true" />
 
             <label className="block text-sm" htmlFor="setup-password">
@@ -110,7 +124,10 @@ export function SetupWizardForm() {
                 minLength={8}
                 maxLength={128}
                 value={state.password}
-                onChange={(event) => setState((prev) => ({ ...prev, password: event.target.value }))}
+                onChange={(event) => {
+                  clearPasswordMismatch();
+                  setState((prev) => ({ ...prev, password: event.target.value }))}
+                }
                 className="field"
                 placeholder="Create a password"
               />
@@ -126,12 +143,21 @@ export function SetupWizardForm() {
                 minLength={8}
                 maxLength={128}
                 value={state.confirmPassword}
-                onChange={(event) =>
-                  setState((prev) => ({ ...prev, confirmPassword: event.target.value }))
-                }
-                className="field"
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setPasswordMismatch(Boolean(state.password && value !== state.password));
+                  setState((prev) => ({ ...prev, confirmPassword: value }));
+                }}
+                className={`field ${passwordMismatch ? "field-error" : ""}`}
+                aria-invalid={passwordMismatch}
+                aria-describedby={passwordMismatch ? "setup-confirm-password-error" : undefined}
                 placeholder="Confirm your password"
               />
+              {passwordMismatch && (
+                <p id="setup-confirm-password-error" className="text-xs text-danger" role="alert">
+                  Passwords do not match.
+                </p>
+              )}
             </label>
           </div>
         <label className="block text-sm" htmlFor="setup-token">
